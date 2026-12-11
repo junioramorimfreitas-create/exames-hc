@@ -226,6 +226,7 @@
   }
 
   function resetAllPatientData() {
+    app.resetLabSheet?.();
     // 1. Limpar Exames
     const rawInput = document.getElementById("rawInput");
     const outputText = document.getElementById("outputText");

@@ -196,7 +196,7 @@
             <textarea id="outputText" readonly placeholder="O resumo das coletas aparecerá aqui."></textarea>
           </div>
           <div id="examsTablePanel" class="exam-view" role="tabpanel" aria-labelledby="examsTablePanelTab" hidden>
-            <div class="exam-view-toolbar"><h3>Coletas por data</h3><button type="button" class="btn-secondary btn-small" id="btnExportExcel" disabled>Exportar Excel</button></div>
+            <div class="exam-view-toolbar"><h3>Coletas por data</h3><div class="exam-output-actions"><button type="button" class="btn-primary btn-small" id="openLabSheet">Exportar ficha HC em PDF</button><button type="button" class="btn-secondary btn-small" id="btnExportExcel" disabled>Exportar Excel</button></div></div>
             <div id="tableContainer" style="display: block;"></div>
           </div>
           <div id="examTrend" class="exam-view" role="tabpanel" aria-labelledby="examTrendTab" hidden>
@@ -2333,6 +2333,23 @@ AUCτ = D / CL   |   AUC24 = AUCτ × 24 / τ   |   AUC/MIC = AUC24 / MIC</pre>
     </div>
   </div>
 
+  <dialog id="labSheetDialog" aria-labelledby="labSheetTitle">
+    <header><h2 id="labSheetTitle">Ficha HC · Exames laboratoriais</h2><button type="button" id="closeLabSheet" aria-label="Fechar ficha">Fechar</button></header>
+    <div class="sheet-fields">
+      <label>Nome<input id="sheetName" maxlength="100" autocomplete="off"></label>
+      <label>RG<input id="sheetRG" maxlength="36" autocomplete="off"></label>
+      <label>Clínica<input id="sheetClinic" maxlength="75" autocomplete="off"></label>
+    </div>
+    <h3>Coletas da folha</h3>
+    <p>Selecione até sete coletas. A ficha inclui os exames disponíveis independentemente do perfil de tela. Cálcio corresponde ao cálcio iônico.</p>
+    <div id="sheetCollections"></div>
+    <div class="sheet-actions">
+      <button type="button" id="previewLabSheet" class="btn-primary">Gerar prévia</button>
+      <a id="downloadLabSheet" download="exames-laboratoriais-HC.pdf" hidden>Baixar PDF</a>
+      <span id="sheetMessage" role="status"></span>
+    </div>
+    <iframe id="sheetPreview" title="Prévia da ficha HC em PDF" hidden></iframe>
+  </dialog>
   <!-- Backdrop do Drawer Lateral -->
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
@@ -2346,6 +2363,9 @@ AUCτ = D / CL   |   AUC24 = AUCτ × 24 / τ   |   AUC/MIC = AUC24 / MIC</pre>
   <script src="clinicalUtils.js"></script>
   <script src="script.js"></script>
   <script src="tableExport.js"></script>
+  <script src="vendor/pdf-lib/pdf-lib.min.js"></script>
+  <script src="labSheet.js"></script>
+  <script src="labSheetUI.js"></script>
   <script src="chartManager.js"></script>
   <script src="examWorkspace.js"></script>
   <script src="antibioticParser.js"></script>

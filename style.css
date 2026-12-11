@@ -3788,3 +3788,19 @@ body.dark-theme .cult-diag-badge.badge-info {
   .app-topbar .btn-theme { margin-top: 0; align-self: center; }
   .app-topbar .header-actions { width: 100%; justify-content: space-between; }
 }
+
+#labSheetDialog { margin: auto; width: min(850px, 96vw); max-height: 92vh; padding: 20px; overflow: auto; border: 1px solid var(--border-color); border-radius: 14px; color: var(--text-primary); background: var(--bg-card); }
+#labSheetDialog::backdrop { background: rgb(15 23 42 / 55%); }
+#labSheetDialog header, .sheet-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#labSheetDialog h2 { font-size: 1.2rem; }
+#labSheetDialog p, #sheetMessage { font-size: .88rem; color: var(--text-secondary); }
+.sheet-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(140px, 100%),1fr)); gap: 8px 14px; margin: 12px 0; }
+.sheet-fields input { display: block; width: 100%; padding: 6px; font: inherit; }
+.sheet-collection { padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+.sheet-collection label { display: flex; gap: 8px; align-items: center; }
+.sheet-collection .sheet-fields label { display: block; }
+.sheet-collection fieldset { min-width: 0; border: 0; padding-inline-start: 22px; }
+.sheet-collection fieldset:disabled { display: none; }
+.sheet-collection summary { cursor: pointer; font-size: .85rem; }
+.sheet-actions { justify-content: flex-start; margin: 14px 0; }
+#sheetPreview { width: 100%; height: 65vh; border: 1px solid var(--border-color); }

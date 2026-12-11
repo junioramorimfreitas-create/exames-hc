@@ -88,6 +88,44 @@ test("formulários, curvas, exportação e troca de paciente", async () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole("tab", { name: "Tabela", exact: true }).click();
     assert.match(await page.locator("#tableContainer").innerText(), /12,3/);
+    const labInput = [
+      "Coletado em: 05/12/2026 07:15", "Cálcio total\t9,5 mg/dL", "Cálcio iônico\t1,18 mmol/L", "HEMOGLOBINA\t12,3 g/dL",
+      "Coletado em: 06/12/2026 07:30", "Cálcio total\t9,8 mg/dL",
+      "Coletado em: 07/12/2026 07:10", "GASOMETRIA ARTERIAL", "pH 7,40", "Ca2+ 1,14 mmol/L",
+      "GASOMETRIA VENOSA", "pH 7,36", "Ca++ 1,11 mmol/L"
+    ].join("\n");
+    await set("rawInput", labInput);
+    await page.locator("#openLabSheet").click();
+    const columns = page.locator(".sheet-collection");
+    assert.equal(await columns.count(), 3);
+    const field = (i, label) => columns.nth(i).getByLabel(label, { exact: true });
+    const ca = "Cálcio iônico (com unidade)";
+    assert.equal(await field(0, ca).inputValue(), "1,18 mmol/L");
+    assert.equal(await field(1, ca).inputValue(), "");
+    await page.locator("#previewLabSheet").click();
+    assert.match(await page.locator("#sheetMessage").innerText(), /Escolha a amostra/);
+    await columns.nth(2).locator("select").selectOption("1");
+    assert.equal(await field(2, ca).inputValue(), "1,11 mmol/L");
+    assert.equal(await field(2, "pH").inputValue(), "7,36");
+    await page.locator("#sheetName").fill("Paciente fictício");
+    await page.locator("#previewLabSheet").click();
+    await page.locator("#downloadLabSheet").waitFor({ state: "visible" });
+    const href = await page.locator("#downloadLabSheet").getAttribute("href");
+    assert.equal(await page.locator("#sheetPreview").getAttribute("src"), href);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#downloadLabSheet").click()]);
+    assert.equal(file.suggestedFilename(), "exames-laboratoriais-HC.pdf");
+    if (process.env.SHEET_TEST_PDF) await file.saveAs(process.env.SHEET_TEST_PDF);
+    await page.locator("#sheetRG").fill("123");
+    assert.ok(await page.locator("#downloadLabSheet").isHidden());
+    await page.locator("#closeLabSheet").click();
+    await set("rawInput", Array.from({length: 8}, (_, i) => "Coletado em: 0" + (i+1) + "/12/2026 07:00\nCálcio iônico\t1,15 mmol/L").join("\n"));
+    await page.locator("#openLabSheet").click();
+    assert.equal(await columns.count(), 8);
+    assert.equal(await columns.locator("input:checked").count(), 7);
+    assert.ok(await columns.first().locator("input[type=checkbox]").isDisabled());
+    await columns.last().locator("input[type=checkbox]").uncheck();
+    await columns.first().locator("input[type=checkbox]").check();
+    await page.locator("#closeLabSheet").click();
     await set("rawInput", "ilegível");
     assert.equal(await page.evaluate(() => window.__EXAMES_APP__.last), null);
     assert.doesNotMatch(await page.locator("#tableContainer").innerText(), /12,3/);

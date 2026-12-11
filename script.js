@@ -594,6 +594,8 @@ function extractCd4Cd8Absolute(rawLine, parts) {
 
 // ---------- PARSER DOS EXAMES ----------
 
+const gasCalciumLabel = /^(?:CALCIO\s+ION(?:ICO|IZADO)\b|C?CA\s*(?:[2²]\+|\+\+)(?=$|[\s:=(]))(?:\s*\([^)]*\))?[\s:=]*(.*)$/i;
+
 function parseExams(rawText) {
   const lines = rawText.split(/\r?\n/);
   const exams = [];
@@ -765,7 +767,7 @@ function parseExams(rawText) {
       }
 
       // Captura Cálcio Iônico dentro do bloco de gasometria (ex.: "CÁLCIO IÔNICO", "Cálcio Ionizado", "Ca2+", "cCa2+", "Ca++")
-      const mCaLabel = normGasoLine.match(/^(?:CALCIO\s+ION(?:ICO|IZADO)\b|C?CA\s*(?:2\+|\+\+)(?=$|[\s:=(]))(?:\s*\([^)]*\))?[\s:=]*(.*)$/i);
+      const mCaLabel = normGasoLine.match(gasCalciumLabel);
       if (mCaLabel) {
         const restAfterLabel = (mCaLabel[1] || "").trim();
         if (!restAfterLabel) {
@@ -977,19 +979,28 @@ function parseGasometrias(rawText) {
   let inGaso = false;
   let currentTipo = "";
   let currentValores = null;
+  let calcium = null;
+  let awaitingCalcium = false;
+  let calciumCorrection = "";
+  let lactateUnit = "";
 
   function finalizarBloco() {
-    if (inGaso && currentValores && Object.keys(currentValores).length > 0) {
+    if (inGaso && currentValores && (calcium || Object.keys(currentValores).length > 0)) {
       gasos.push({
         date: currentDate || "-",
         time: currentTime || "-",
         tipo: currentTipo,
+        calcium,
+        lactateUnit,
         valores: currentValores
       });
     }
     inGaso = false;
     currentTipo = "";
     currentValores = null;
+    calcium = null;
+    awaitingCalcium = false;
+    lactateUnit = "";
   }
 
   for (let rawLine of lines) {
@@ -1031,7 +1042,7 @@ function parseGasometrias(rawText) {
     }
 
     // Se estiver lendo gasometria e encontrar cabeçalho de outro exame, finaliza o bloco da gasometria
-    if (inGaso && currentValores && Object.keys(currentValores).length > 0) {
+    if (inGaso && currentValores && (calcium || Object.keys(currentValores).length > 0)) {
       if (
         /- SANGUE/i.test(line) ||
         /HEMOGRAMA/i.test(line) ||
@@ -1048,6 +1059,20 @@ function parseGasometrias(rawText) {
     if (!inGaso) continue;
 
     const normLine = normalize(line);
+
+    // O cálcio pertence à amostra selecionada. Um pH de correção no rótulo
+    // não é uma medida de pH da gasometria.
+    const calciumLabel = normLine.match(gasCalciumLabel);
+    if (calciumLabel || awaitingCalcium) {
+      const tail = calciumLabel ? calciumLabel[1].trim() : line;
+      if (calciumLabel) calciumCorrection = normLine.match(/\(\s*PH\s*[\d.,]+\s*\)/)?.[0] || "";
+      awaitingCalcium = !!calciumLabel && !tail;
+      const reading = tail.match(/^([<>*]?\s*[+-]?\s*\d+(?:[.,]\d+)?)\s*(.*)$/);
+      if (reading && (!calcium || !calciumCorrection)) {
+        calcium = { value: reading[1].trim(), unit: reading[2].trim(), correction: calciumCorrection };
+      }
+      if (calciumLabel || reading) continue;
+    }
 
     // Helper genérico: pega o primeiro número depois do rótulo
     function extractAfter(labelRegex, sourceLine) {
@@ -1097,7 +1122,10 @@ function parseGasometrias(rawText) {
 
     if (/LACTATO/i.test(normLine)) {
       const v = extractAfter(/LACTATO/i, line);
-      if (v) currentValores.Lactato = v;
+      if (v) {
+        currentValores.Lactato = v;
+        lactateUnit = line.match(/\b(?:mmol\/l|mg\/dl|meq\/l)\b/i)?.[0] || "";
+      }
       continue;
     }
   }

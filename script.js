@@ -1693,9 +1693,8 @@ function showToast(message) {
 
 function updateFilterCount() {
   if (!filterStatusLabel || !examCheckboxes) return;
-  const total = examCheckboxes.length;
   const active = Array.from(examCheckboxes).filter((cb) => cb.checked).length;
-  filterStatusLabel.textContent = `Filtros de Exames (${active} de ${total} ativos)`;
+  filterStatusLabel.textContent = `Filtros (${active})`;
 }
 
 // ---------- Eventos ----------
@@ -1778,6 +1777,9 @@ if (btnCopyText && outputText) {
   });
 }
 
+const examProfile = document.getElementById("examProfile");
+examProfile.addEventListener("change", () => applyExamPreset(examProfile.value));
+
 function applyExamPreset(presetName) {
   if (!examCheckboxes) return;
 
@@ -1827,13 +1829,7 @@ function applyExamPreset(presetName) {
     if (statusEl) statusEl.textContent = `Perfil aplicado: ${labels[presetName] || presetName}.`;
   }
 
-  // Sincronizar pílulas de perfil rápido
-  const quickPresetsBar = document.getElementById("examQuickPresetsBar");
-  if (quickPresetsBar) {
-    quickPresetsBar.querySelectorAll(".preset-pill").forEach((pill) => {
-      pill.classList.toggle("active", pill.dataset.preset === presetName);
-    });
-  }
+  examProfile.value = presetName === "clear" ? "custom" : presetName;
 
   autoGenerate();
 }
@@ -1857,7 +1853,7 @@ if (btnSelectRoutine && examCheckboxes) {
 }
 
 // Botões da barra rápida de perfis e do drawer
-document.querySelectorAll("#examQuickPresetsBar .preset-pill, .preset-drawer-btn").forEach((btn) => {
+document.querySelectorAll(".preset-drawer-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const preset = btn.dataset.preset;
     if (preset) applyExamPreset(preset);
@@ -1869,6 +1865,7 @@ const categoryClearButtons = document.querySelectorAll(".category-clear");
 
 categorySelectButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
+    examProfile.value = "custom";
     const cat = btn.dataset.category;
     examCheckboxes.forEach((cb) => {
       if (cb.dataset.category === cat) cb.checked = true;
@@ -1880,6 +1877,7 @@ categorySelectButtons.forEach((btn) => {
 
 categoryClearButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
+    examProfile.value = "custom";
     const cat = btn.dataset.category;
     examCheckboxes.forEach((cb) => {
       if (cb.dataset.category === cat) cb.checked = false;
@@ -1892,6 +1890,7 @@ categoryClearButtons.forEach((btn) => {
 // Atualiza output automaticamente quando um checkbox é marcado/desmarcado
 examCheckboxes.forEach(cb => {
   cb.addEventListener("change", () => {
+    examProfile.value = "custom";
     autoGenerate();
   });
 });
@@ -1906,6 +1905,8 @@ function invalidateExamResults() {
   const app = window.__EXAMES_APP__;
   if (!app) return;
   app.last = null;
+  btnCopyText.disabled = true;
+  app.resetExamView?.();
   app.updateTable?.();
   app.updateChart?.();
   app.notifyComposerUpdate?.();
@@ -1945,6 +1946,7 @@ function autoGenerate() {
   }
 
   outputText.value = text;
+  btnCopyText.disabled = !text || text.startsWith("Nenhum exame");
   statusEl.textContent =
     `Exames reconhecidos: ${exams.length}. Gasometrias reconhecidas: ${gasos.length}.`;
 
@@ -2151,7 +2153,7 @@ updateFilterCount();
       sec: examsSection,
       hash: "exames",
       title: "Exames Laboratoriais",
-      subtitle: "Extração inteligente de laudos do HCMed / Soul MV com filtros rápidos por especialidade"
+      subtitle: "Laudos do HCMed e do Soul MV"
     },
     {
       id: "prescricao",
@@ -2233,7 +2235,7 @@ updateFilterCount();
           if (activeToolTitle && item.title) activeToolTitle.textContent = item.title;
           if (activeToolSubtitle && item.subtitle) activeToolSubtitle.textContent = item.subtitle;
           if (item.title && typeof document !== "undefined") {
-            document.title = `${item.title} — O melhor amigo do residente`;
+            document.title = `${item.title} · Buxador`;
           }
           if (appSidebar) appSidebar.classList.remove("mobile-open");
           if (updateHash && window.history && window.history.replaceState) {

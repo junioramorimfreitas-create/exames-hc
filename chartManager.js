@@ -2,7 +2,7 @@
   const app = window.__EXAMES_APP__;
   if (!app) return;
 
-  const btnToggleChart = document.getElementById("btnToggleChart");
+  const trendPanel = document.getElementById("examTrend");
   const chartSelectorContainer = document.getElementById("chartSelectorContainer");
   const chartExamSelector = document.getElementById("chartExamSelector");
   const chartExamSelector2 = document.getElementById("chartExamSelector2");
@@ -11,7 +11,6 @@
   const chartQuickPairsBar = document.getElementById("chartQuickPairsBar");
   const chartContainer = document.getElementById("chartContainer");
 
-  let chartVisible = true;
   let chartInstance = null;
   let scaleMode = "category"; // "category" | "time"
 
@@ -233,12 +232,12 @@
       }
       if (chartContainer) {
         chartContainer.style.display = "block";
-        chartContainer.innerHTML = `<div class="culture-empty-state">Cole o laudo de exames acima para visualizar o gráfico de evolução temporal automaticamente.</div>`;
+        chartContainer.innerHTML = `<div class="culture-empty-state">Cole um laudo para visualizar a tendência.</div>`;
       }
       return;
     }
 
-    if (!chartVisible) return;
+    if (trendPanel.hidden) return;
 
     const { dateMap, gasoMap, selectedAbbrs, exams } = app.last;
     const allSortedDates = app.getAllSortedDates(dateMap, gasoMap);
@@ -574,25 +573,6 @@
   app.extractNumericValue = extractNumericValue;
 
   // Listeners
-  btnToggleChart?.addEventListener("click", () => {
-    chartVisible = !chartVisible;
-
-    if (chartVisible) {
-      if (chartContainer) chartContainer.style.display = "block";
-      if (chartSelectorContainer) chartSelectorContainer.style.display = "flex";
-      if (btnToggleChart) btnToggleChart.textContent = "Ocultar gráfico";
-      updateChart();
-    } else {
-      if (chartContainer) chartContainer.style.display = "none";
-      if (chartSelectorContainer) chartSelectorContainer.style.display = "none";
-      if (btnToggleChart) btnToggleChart.textContent = "Mostrar gráfico";
-      if (chartInstance) {
-        chartInstance.destroy();
-        chartInstance = null;
-      }
-    }
-  });
-
   chartExamSelector?.addEventListener("change", updateChart);
   chartExamSelector2?.addEventListener("change", updateChart);
   chartPeriodSelect?.addEventListener("change", updateChart);

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <title>O melhor amigo do residente</title>
+  <title>Exames laboratoriais · Buxador</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -13,10 +13,10 @@
     <!-- Sidebar Lateral Recolhível -->
     <aside class="app-sidebar" id="appSidebar" aria-label="Menu de Ferramentas Clínicas">
       <div class="sidebar-brand">
-        <div class="brand-logo" title="O melhor amigo do residente">🏥</div>
+        <div class="brand-logo buxador-mark" title="Buxador">B</div>
         <div class="brand-text">
-          <span class="brand-title">O melhor amigo do residente</span>
-          <span class="brand-subtitle">buxador de exames, controles, prescrições e outras coisinhas mais :)</span>
+          <span class="brand-title">Buxador</span>
+          <span class="brand-subtitle">O melhor amigo do residente</span>
         </div>
         <button type="button" id="btnToggleSidebar" class="btn-sidebar-toggle" title="Recolher / Expandir menu lateral" aria-label="Recolher menu lateral">
           <span class="sidebar-toggle-icon">◀</span>
@@ -87,8 +87,9 @@
         <div class="topbar-title-group">
           <button type="button" id="btnMobileSidebar" class="btn-mobile-menu" aria-label="Abrir menu">☰</button>
           <div>
+            <span class="mobile-brand">Buxador</span>
             <h1 id="activeToolTitle">Exames Laboratoriais</h1>
-            <p class="subtitle" id="activeToolSubtitle">Extração inteligente de laudos do HCMed / Soul MV com filtros rápidos por especialidade</p>
+            <p class="subtitle" id="activeToolSubtitle">Laudos do HCMed e do Soul MV</p>
           </div>
         </div>
         <div class="header-actions" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -104,41 +105,153 @@
 
     <!-- Seção de Exames -->
     <div id="examsSection" class="tab-content active">
-      <!-- Layout Split Dashboard -->
-      <div class="dashboard-grid">
-      
-      <!-- Painel da Esquerda: Entrada de Dados e Filtros -->
-      <div class="left-panel">
-        
-        <!-- Entrada do laudo bruto -->
-        <div class="row">
-          <div class="input-header" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; flex-wrap: wrap; gap: 6px;">
-            <label for="rawInput" style="margin-bottom:0;">Laudo bruto</label>
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button type="button" class="btn-secondary btn-small" id="btnToggleFilters" style="display: flex; align-items: center; gap: 6px;">
-                <span id="filterStatusLabel">Filtros de Exames (Carregando...)</span>
-                <span class="arrow-icon" style="transition: transform 0.3s ease; font-size: 0.8rem;">▼</span>
-              </button>
-              <button type="button" class="btn-secondary btn-small" id="btnClearInput">Limpar Laudo</button>
+      <div class="exam-workspace">
+        <section class="exam-source exam-card" aria-labelledby="examSourceTitle">
+          <div class="exam-card-head">
+            <h2 id="examSourceTitle">Laudo original</h2>
+            <button type="button" id="btnClearInput" class="exam-text-action">Limpar</button>
+            <button type="button" id="toggleExamSource" class="exam-text-action" aria-expanded="true" aria-controls="examSourceBody">Recolher</button>
+          </div>
+          <div id="examSourceBody">
+            <textarea id="rawInput" aria-labelledby="examSourceTitle" placeholder="Cole aqui o laudo copiado do sistema…"></textarea>
+          </div>
+          <div class="exam-source-tools">
+            <label for="examProfile">Perfil</label>
+            <select id="examProfile">
+              <option value="custom" selected disabled>Personalizado</option>
+              <option value="routine">Rotina geral</option>
+              <option value="icu">UTI completa</option>
+              <option value="infecto">Infectologia</option>
+              <option value="transplant">Hepato / Tx</option>
+              <option value="nephro">Nefrologia</option>
+              <option value="all">Todos</option>
+            </select>
+            <button type="button" class="btn-secondary btn-small" id="btnToggleFilters"><span id="filterStatusLabel">Filtros</span></button>
+          </div>
+        </section>
+
+        <section class="exam-result exam-card" aria-labelledby="examResultTitle">
+          <div class="exam-card-head">
+            <h2 id="examResultTitle">Resultado</h2>
+            <button type="button" class="exam-text-action" id="expandExamResult" aria-pressed="false">Ampliar</button>
+          </div>
+          <div class="exam-tabs" role="tablist" aria-label="Visualização do resultado">
+            <button type="button" role="tab" id="examSummaryTab" aria-controls="examSummary" aria-selected="true" tabindex="0">Resumo</button>
+            <button type="button" role="tab" id="examsTablePanelTab" aria-controls="examsTablePanel" aria-selected="false" tabindex="-1">Tabela</button>
+            <button type="button" role="tab" id="examTrendTab" aria-controls="examTrend" aria-selected="false" tabindex="-1">Tendência</button>
+          </div>
+          <div id="examSummary" class="exam-view" role="tabpanel" aria-labelledby="examSummaryTab">
+            <div class="exam-view-toolbar">
+              <label for="outputText">Texto para o prontuário</label>
+              <div class="exam-output-actions">
+                <button type="button" class="btn-primary" id="btnCopyText" disabled>Copiar resumo</button>
+            <button type="button" class="btn-icon-gear" id="btnExamsSettings" data-popover-target="examsSettingsPopover" title="Configurações de data/hora, modo de saída e ações rápidas" aria-label="Configurações de exames">
+              <svg class="gear-svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </button>
+          </div>
+
+          <!-- Popover de Configurações de Exames Laboratoriais -->
+          <div id="examsSettingsPopover" class="settings-popover" style="display: none;">
+            <div class="settings-popover-header">
+              <strong>Configurações de Exames</strong>
+              <button type="button" class="btn-close-popover" data-close-popover="examsSettingsPopover">&times;</button>
+            </div>
+            <div class="settings-popover-body">
+              <div class="settings-group">
+                <span class="settings-group-label">Modo de Saída</span>
+                <div class="segmented" id="viewMode">
+                  <button type="button" class="seg-btn active" id="btnModeLine">Linha Única</button>
+                  <button type="button" class="seg-btn" id="btnModeCategories">Categorias</button>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <span class="settings-group-label">Formato da Data</span>
+                <div class="segmented" id="dateFormat">
+                  <button type="button" class="seg-btn" data-format="ddmm">(dd/mm)</button>
+                  <button type="button" class="seg-btn active" data-format="ddmmyy">(dd/mm/aa)</button>
+                  <button type="button" class="seg-btn" data-format="ddmmyyyy">(dd/mm/aaaa)</button>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <span class="settings-group-label">Mostrar Hora da Coleta</span>
+                <div class="segmented" id="showTime">
+                  <button type="button" class="seg-btn" data-showtime="yes">Sim</button>
+                  <button type="button" class="seg-btn active" data-showtime="no">Não</button>
+                </div>
+              </div>
+
+              <div class="settings-group">
+                <span class="settings-group-label">Ações Rápidas de Seleção</span>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button type="button" class="btn-secondary btn-small preset-drawer-btn" data-preset="routine">Rotina Geral</button>
+                  <button type="button" class="btn-secondary btn-small preset-drawer-btn" data-preset="all">Selecionar todos</button>
+                  <button type="button" class="btn-secondary btn-small preset-drawer-btn" data-preset="clear">Limpar todos</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+            <textarea id="outputText" readonly placeholder="O resumo das coletas aparecerá aqui."></textarea>
+          </div>
+          <div id="examsTablePanel" class="exam-view" role="tabpanel" aria-labelledby="examsTablePanelTab" hidden>
+            <div class="exam-view-toolbar"><h3>Coletas por data</h3><button type="button" class="btn-secondary btn-small" id="btnExportExcel" disabled>Exportar Excel</button></div>
+            <div id="tableContainer" style="display: block;"></div>
+          </div>
+          <div id="examTrend" class="exam-view" role="tabpanel" aria-labelledby="examTrendTab" hidden>
+      <div class="actions" style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div id="chartSelectorContainer" class="chart-controls-toolbar" style="display: none;">
+          <div class="chart-control-group">
+            <span class="chart-control-label">Exame 1 (Eixo Esq):</span>
+            <select id="chartExamSelector" class="chart-selector"></select>
+          </div>
+
+          <div class="chart-control-group">
+            <span class="chart-control-label">Comparar com (Eixo Dir):</span>
+            <select id="chartExamSelector2" class="chart-selector">
+              <option value="">Nenhum (1 exame)</option>
+            </select>
+          </div>
+
+          <div class="chart-control-group">
+            <span class="chart-control-label">Período:</span>
+            <select id="chartPeriodSelect" class="chart-selector">
+              <option value="3d">Últimos 3 dias</option>
+              <option value="7d">Últimos 7 dias</option>
+              <option value="14d">Últimos 14 dias</option>
+              <option value="30d">Últimos 30 dias</option>
+              <option value="all" selected>Todo o período</option>
+            </select>
+          </div>
+
+          <div class="chart-control-group">
+            <span class="chart-control-label">Escala X:</span>
+            <div class="segmented" id="chartScaleMode">
+              <button type="button" class="seg-btn active" data-scalemode="category" title="Espaçamento igual entre cada coleta">Espaçamento Igual</button>
+              <button type="button" class="seg-btn" data-scalemode="time" title="Distância horizontal proporcional ao intervalo real de dias/horas entre coletas">Proporcional ao Tempo</button>
             </div>
           </div>
 
-          <!-- Barra de Perfis Rápidos de Filtro por Especialidade -->
-          <div class="specialty-presets-bar" id="examQuickPresetsBar">
-            <span class="presets-label">Perfil rápido:</span>
-            <button type="button" class="preset-pill active" data-preset="routine" title="Hemograma, PCR, Função Renal, Eletrólitos, Gasometria, Hepático">Rotina Geral</button>
-            <button type="button" class="preset-pill" data-preset="icu" title="Rotina + Coagulação, Lactato/Gaso, CPK, LDH, Troponina, NT-proBNP">UTI Completa</button>
-            <button type="button" class="preset-pill" data-preset="infecto" title="Rotina + VHS, Ferritina, LDH, Sorologias, Virologia, Líquor">Infectologia</button>
-            <button type="button" class="preset-pill" data-preset="transplant" title="Hepático, Coagulação, Renal, Nível Sérico de Fármacos (FK/Vanco/Azóis), Líquido Ascítico">Hepato / Tx</button>
-            <button type="button" class="preset-pill" data-preset="nephro" title="Eletrólitos completos, Gasometria, PTH, VitD25, Rel Alb/Cr, Urina 1">Nefrologia</button>
-            <button type="button" class="preset-pill" data-preset="all" title="Marcar todos os exames disponíveis">Todos</button>
+          <!-- Pares Clínicos Rápidos em 1 Clique -->
+          <div class="chart-quick-pairs" id="chartQuickPairsBar">
+            <span class="presets-label">Pares clínicos:</span>
+            <button type="button" class="preset-pill chart-pair-btn" data-pair="Leuco,PCR" title="Comparar Leucócitos e PCR">Leuco × PCR</button>
+            <button type="button" class="preset-pill chart-pair-btn" data-pair="Cr,Ur" title="Comparar Creatinina e Ureia">Cr × Ur</button>
+            <button type="button" class="preset-pill chart-pair-btn" data-pair="Hb,Plaq" title="Comparar Hemoglobina e Plaquetas">Hb × Plaq</button>
+            <button type="button" class="preset-pill chart-pair-btn" data-pair="Na,K" title="Comparar Sódio e Potássio">Na × K</button>
+            <button type="button" class="preset-pill chart-pair-btn" data-pair="AST,ALT" title="Comparar AST (TGO) e ALT (TGP)">AST × ALT</button>
+            <button type="button" class="preset-pill chart-pair-btn" data-pair="BT,FA" title="Comparar Bilirrubina Total e Fosfatase Alcalina">BT × FA</button>
           </div>
-
-          <textarea id="rawInput" placeholder="Cole aqui o laudo inteiro com os exames..."></textarea>
         </div>
-
-
-
+      </div>
+      <div id="chartContainer" style="display: block;">
+        <div class="culture-empty-state">Cole um laudo para visualizar a tendência.</div>
+      </div>
+    </div>
+          <span id="status" role="status" class="status-text"></span>
+        </section>
+      </div>
         <!-- Seleção de exames (Drawer Lateral) -->
         <div class="row" id="examFilterDrawer" style="display: none;">
           <div class="drawer-header">
@@ -997,153 +1110,6 @@
           <p class="hint">Desmarque o que não quiser que apareça no texto.</p>
         </div>
       </div>
-
-      </div>
-
-      <!-- Painel da Direita: Saída de Resultados e Ações -->
-      <div class="right-panel">
-        
-        <!-- Saída do texto formatado -->
-        <div class="row" style="margin-bottom: 12px;">
-          <div class="input-header" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; flex-wrap: wrap; gap: 6px;">
-            <label for="outputText" style="margin-bottom:0; font-weight: 600;">Texto gerado para o prontuário</label>
-            <span id="status" class="status-text"></span>
-          </div>
-          <textarea id="outputText" readonly placeholder="O texto gerado aparecerá aqui..."></textarea>
-        </div>
-
-        <!-- Barra de Ações: Copiar + Tabela + Configurações (Engrenagem) -->
-        <div class="row" style="position: relative;">
-          <div class="actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="btn-primary" id="btnCopyText">
-              Copiar texto
-            </button>
-            <button type="button" class="btn-secondary" id="btnToggleTable" title="Abrir planilha e tabela de histórico por data/hora">
-              Tabela
-            </button>
-            <button type="button" class="btn-icon-gear" id="btnExamsSettings" data-popover-target="examsSettingsPopover" title="Configurações de data/hora, modo de saída e ações rápidas" aria-label="Configurações de exames">
-              <svg class="gear-svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            </button>
-          </div>
-
-          <!-- Popover de Configurações de Exames Laboratoriais -->
-          <div id="examsSettingsPopover" class="settings-popover" style="display: none;">
-            <div class="settings-popover-header">
-              <strong>Configurações de Exames</strong>
-              <button type="button" class="btn-close-popover" data-close-popover="examsSettingsPopover">&times;</button>
-            </div>
-            <div class="settings-popover-body">
-              <div class="settings-group">
-                <span class="settings-group-label">Modo de Saída</span>
-                <div class="segmented" id="viewMode">
-                  <button type="button" class="seg-btn active" id="btnModeLine">Linha Única</button>
-                  <button type="button" class="seg-btn" id="btnModeCategories">Categorias</button>
-                </div>
-              </div>
-
-              <div class="settings-group">
-                <span class="settings-group-label">Formato da Data</span>
-                <div class="segmented" id="dateFormat">
-                  <button type="button" class="seg-btn" data-format="ddmm">(dd/mm)</button>
-                  <button type="button" class="seg-btn active" data-format="ddmmyy">(dd/mm/aa)</button>
-                  <button type="button" class="seg-btn" data-format="ddmmyyyy">(dd/mm/aaaa)</button>
-                </div>
-              </div>
-
-              <div class="settings-group">
-                <span class="settings-group-label">Mostrar Hora da Coleta</span>
-                <div class="segmented" id="showTime">
-                  <button type="button" class="seg-btn" data-showtime="yes">Sim</button>
-                  <button type="button" class="seg-btn active" data-showtime="no">Não</button>
-                </div>
-              </div>
-
-              <div class="settings-group">
-                <span class="settings-group-label">Ações Rápidas de Seleção</span>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                  <button type="button" class="btn-secondary btn-small preset-drawer-btn" data-preset="routine">Rotina Geral</button>
-                  <button type="button" class="btn-secondary btn-small preset-drawer-btn" data-preset="all">Selecionar todos</button>
-                  <button type="button" class="btn-secondary btn-small preset-drawer-btn" data-preset="clear">Limpar todos</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Painel Colapsável: Planilha e Tabela de Histórico (Acionado pelo botão "Tabela") -->
-        <div class="row" id="examsTablePanel" style="display: none; margin-top: 14px;">
-          <div class="table-panel-box">
-            <div class="table-panel-header">
-              <strong>Planilha e Tabela de Histórico</strong>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button type="button" class="btn-secondary btn-small" id="btnGenerateTable">
-                  Atualizar tabela
-                </button>
-                <button type="button" class="btn-primary btn-small" id="btnExportExcel" disabled>
-                  Exportar Excel (.xlsx)
-                </button>
-              </div>
-            </div>
-            <div id="tableContainer" style="display: block;"></div>
-          </div>
-        </div>
-
-      </div>
-
-    </div> <!-- Fim dashboard-grid -->
-
-    <!-- Gráfico de Evolução (Largura Total - Exibido por padrão) -->
-    <div class="row" style="margin-top: 28px;">
-      <label>Gráfico de Evolução Temporal</label>
-      <div class="actions" style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-        <div id="chartSelectorContainer" class="chart-controls-toolbar" style="display: none;">
-          <div class="chart-control-group">
-            <span class="chart-control-label">Exame 1 (Eixo Esq):</span>
-            <select id="chartExamSelector" class="chart-selector"></select>
-          </div>
-
-          <div class="chart-control-group">
-            <span class="chart-control-label">Comparar com (Eixo Dir):</span>
-            <select id="chartExamSelector2" class="chart-selector">
-              <option value="">Nenhum (1 exame)</option>
-            </select>
-          </div>
-
-          <div class="chart-control-group">
-            <span class="chart-control-label">Período:</span>
-            <select id="chartPeriodSelect" class="chart-selector">
-              <option value="3d">Últimos 3 dias</option>
-              <option value="7d">Últimos 7 dias</option>
-              <option value="14d">Últimos 14 dias</option>
-              <option value="30d">Últimos 30 dias</option>
-              <option value="all" selected>Todo o período</option>
-            </select>
-          </div>
-
-          <div class="chart-control-group">
-            <span class="chart-control-label">Escala X:</span>
-            <div class="segmented" id="chartScaleMode">
-              <button type="button" class="seg-btn active" data-scalemode="category" title="Espaçamento igual entre cada coleta">Espaçamento Igual</button>
-              <button type="button" class="seg-btn" data-scalemode="time" title="Distância horizontal proporcional ao intervalo real de dias/horas entre coletas">Proporcional ao Tempo</button>
-            </div>
-          </div>
-
-          <!-- Pares Clínicos Rápidos em 1 Clique -->
-          <div class="chart-quick-pairs" id="chartQuickPairsBar">
-            <span class="presets-label">Pares clínicos:</span>
-            <button type="button" class="preset-pill chart-pair-btn" data-pair="Leuco,PCR" title="Comparar Leucócitos e PCR">Leuco × PCR</button>
-            <button type="button" class="preset-pill chart-pair-btn" data-pair="Cr,Ur" title="Comparar Creatinina e Ureia">Cr × Ur</button>
-            <button type="button" class="preset-pill chart-pair-btn" data-pair="Hb,Plaq" title="Comparar Hemoglobina e Plaquetas">Hb × Plaq</button>
-            <button type="button" class="preset-pill chart-pair-btn" data-pair="Na,K" title="Comparar Sódio e Potássio">Na × K</button>
-            <button type="button" class="preset-pill chart-pair-btn" data-pair="AST,ALT" title="Comparar AST (TGO) e ALT (TGP)">AST × ALT</button>
-            <button type="button" class="preset-pill chart-pair-btn" data-pair="BT,FA" title="Comparar Bilirrubina Total e Fosfatase Alcalina">BT × FA</button>
-          </div>
-        </div>
-      </div>
-      <div id="chartContainer" style="display: block;">
-        <div class="culture-empty-state">Cole o laudo de exames acima para visualizar o gráfico de evolução temporal automaticamente.</div>
-      </div>
-    </div>
     </div> <!-- Fim examsSection -->
 
     <!-- Seção de Antibióticos -->
@@ -2381,6 +2347,7 @@ AUCτ = D / CL   |   AUC24 = AUCτ × 24 / τ   |   AUC/MIC = AUC24 / MIC</pre>
   <script src="script.js"></script>
   <script src="tableExport.js"></script>
   <script src="chartManager.js"></script>
+  <script src="examWorkspace.js"></script>
   <script src="antibioticParser.js"></script>
   <script src="vitalsParser.js"></script>
   <script src="glycemiaParser.js"></script>

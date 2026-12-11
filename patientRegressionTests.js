@@ -36,6 +36,7 @@ test("formulários, curvas, exportação e troca de paciente", async () => {
       };
     });
     await page.goto(pathToFileURL(path.join(__dirname, "index.html")).href);
+    await page.locator("#btnAcceptDisclaimer").click();
     const click = id => page.locator("#" + id).evaluate(el => el.click());
     const set = (id, text) => page.locator("#" + id).evaluate((el, value) => {
       el.value = value;
@@ -61,6 +62,31 @@ test("formulários, curvas, exportação e troca de paciente", async () => {
     assert.equal(await page.evaluate(() => activeCharts.has("glycemiaChart")), false);
 
     await set("rawInput", "Coletado em: 20/10/2026 08:30\nHEMOGLOBINA\t12,3 g/dL");
+    const inputWidth = await page.locator(".exam-source").boundingBox();
+    const resultWidth = await page.locator(".exam-result").boundingBox();
+    assert.ok(resultWidth.width > inputWidth.width);
+    await page.getByRole("tab", { name: "Tabela", exact: true }).click();
+    assert.ok(await page.locator("#examsTablePanel").isVisible());
+    await page.keyboard.press("ArrowRight");
+    assert.ok(await page.locator("#examTrend").isVisible());
+    assert.ok(await page.locator("#chartExamSelector").isVisible());
+    await page.locator("#expandExamResult").click();
+    assert.equal(await page.locator(".exam-source").isVisible(), false);
+    await page.locator("#expandExamResult").click();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator("#rawInput").evaluate(el => el.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" })));
+    assert.equal(await page.locator("#rawInput").isVisible(), false);
+    assert.ok(await page.locator("#examSummary").isVisible());
+    await page.getByRole("button", { name: "Ver laudo", exact: true }).click();
+    assert.ok(await page.locator("#rawInput").isVisible());
+    for (const tab of ["Resumo", "Tabela", "Tendência"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        "Rolagem horizontal em " + tab);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("tab", { name: "Tabela", exact: true }).click();
     assert.match(await page.locator("#tableContainer").innerText(), /12,3/);
     await set("rawInput", "ilegível");
     assert.equal(await page.evaluate(() => window.__EXAMES_APP__.last), null);

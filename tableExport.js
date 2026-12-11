@@ -4,12 +4,8 @@
 
   const rawInput = document.getElementById("rawInput");
   const tableContainer = document.getElementById("tableContainer");
-  const examsTablePanel = document.getElementById("examsTablePanel");
-  const btnGenerateTable = document.getElementById("btnGenerateTable");
   const btnExportExcel = document.getElementById("btnExportExcel");
-  const btnToggleTable = document.getElementById("btnToggleTable");
 
-  let tableVisible = false;
   let lastAOA = null; // matriz (array of arrays) usada no export
 
   function getDateTimeKey(date, time) {
@@ -223,7 +219,7 @@
     const raw = (rawInput?.value || "").trim();
     if (!raw || !app.last) {
       if (tableContainer) {
-        tableContainer.innerHTML = `<div class="culture-empty-state">Cole o laudo de exames à esquerda para gerar a tabela comparativa por data/hora.</div>`;
+        tableContainer.innerHTML = `<div class="culture-empty-state">Cole um laudo para comparar as coletas.</div>`;
       }
       if (btnExportExcel) btnExportExcel.disabled = true;
       lastAOA = null;
@@ -239,34 +235,10 @@
   // Expor updateTable para permitir sincronização reativa pelo script.js
   app.updateTable = updateTable;
 
-  btnGenerateTable?.addEventListener("click", () => {
-    updateTable();
-    tableVisible = true;
-    if (examsTablePanel) examsTablePanel.style.display = "block";
-    if (tableContainer) tableContainer.style.display = "block";
-    if (btnToggleTable) btnToggleTable.classList.add("active");
-  });
-
   btnExportExcel?.addEventListener("click", () => {
     updateTable();
     if (!lastAOA) return;
     exportExcel(lastAOA);
   });
-
-  btnToggleTable?.addEventListener("click", () => {
-    tableVisible = !tableVisible;
-
-    if (tableVisible) {
-      if (examsTablePanel) examsTablePanel.style.display = "block";
-      if (tableContainer) tableContainer.style.display = "block";
-      if (btnToggleTable) btnToggleTable.classList.add("active");
-      updateTable();
-    } else {
-      if (examsTablePanel) examsTablePanel.style.display = "none";
-      if (tableContainer) tableContainer.style.display = "none";
-      if (btnToggleTable) btnToggleTable.classList.remove("active");
-    }
-  });
-
 
 })();

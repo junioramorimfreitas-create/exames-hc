@@ -139,7 +139,7 @@ const examDefinitions = [
   { match: "ACIDO FOLICO", abbr: "AF", category: "Anemia" },
   { match: "FERRO", abbr: "Ferro", category: "Anemia" },
   { match: "FERRITINA", abbr: "Ferritina", category: "Anemia" },
-  { match: "CAPACIDADE TOTAL DE LIGAÇÃO DE FERRO", abbr: "CTLF", category: "Anemia" },
+  { match: "CAPACIDADE TOTAL DE LIGACAO DE FERRO", abbr: "CTLF", category: "Anemia" },
   { match: "SATURACAO DA TRANSFERRINA", abbr: "SatTransf", category: "Anemia" },
   { match: "TRANSFERRINA", abbr: "Transf", category: "Anemia" },
   
@@ -209,14 +209,28 @@ const examDefinitions = [
   { match: "TOXOPLASMOSE - IGG", abbr: "Toxo IgG", category: "Sorologias" },
 
   // Virologia
-  { match: "DETECÇÃO QUANTITATIVA DE DNA DE CITOMEGALOVIRUS (CMV) - PLASMA", abbr: "PCR-CMV", category: "Virologia" },
-  { match: "DETECÇÃO QUANTITATIVA DE DNA DO VIRUS DA HEPATITE B", abbr: "HBV-DNA", category: "Virologia" },
+  { match: "DETECCAO QUANTITATIVA DE DNA DE CITOMEGALOVIRUS (CMV)", abbr: "PCR-CMV", category: "Virologia" },
+  { match: "DETECCAO QUANTITATIVA DE DNA DO VIRUS DA HEPATITE B", abbr: "HBV-DNA", category: "Virologia" },
+  { match: "DETECCAO QUANTITATIVA DO RNA DO HIV-1 (CARGA VIRAL HIV-1)", abbr: "CV-HIV", category: "Virologia" },
+  { match: "DETECCAO QUANTITATIVA DO RNA DO HIV-1", abbr: "CV-HIV", category: "Virologia" },
   { match: "CARGA VIRAL HIV-1", abbr: "CV-HIV", category: "Virologia" },
+  { match: "CARGA VIRAL PARA HIV-1", abbr: "CV-HIV", category: "Virologia" },
+  { match: "CARGA VIRAL DO HIV-1", abbr: "CV-HIV", category: "Virologia" },
+  { match: "CARGA VIRAL HIV 1", abbr: "CV-HIV", category: "Virologia" },
   
   // Imunológico (CD4/CD8)
   { match: "CD45/CD3/CD4", abbr: "CD4", category: "Imunológico" },
+  { match: "CD45+/CD3+/CD4+", abbr: "CD4", category: "Imunológico" },
+  { match: "CD3+/CD4+", abbr: "CD4", category: "Imunológico" },
+  { match: "LINFOCITOS T CD4", abbr: "CD4", category: "Imunológico" },
   { match: "CD45/CD3/CD8", abbr: "CD8", category: "Imunológico" },
+  { match: "CD45+/CD3+/CD8+", abbr: "CD8", category: "Imunológico" },
+  { match: "CD3+/CD8+", abbr: "CD8", category: "Imunológico" },
+  { match: "LINFOCITOS T CD8", abbr: "CD8", category: "Imunológico" },
+  { match: "RELACAO CD4/CD8", abbr: "CD4/CD8", category: "Imunológico" },
+  { match: "RAZAO CD4/CD8", abbr: "CD4/CD8", category: "Imunológico" },
   { match: "CD4/CD8", abbr: "CD4/CD8", category: "Imunológico" },
+  { match: "CD4+/CD8+", abbr: "CD4/CD8", category: "Imunológico" },
 
   // Fármacos
   { match: "VANCOMICINA", abbr: "Vancomicina", category: "Fármacos" },
@@ -437,7 +451,7 @@ function findExamDefinition(examName) {
   let bestDef = null;
 
   for (const def of examDefinitions) {
-    const matchNorm = def.match; // já está em MAIÚSCULO sem acento na definição
+    const matchNorm = normalize(def.match);
 
     let ok = false;
     if (def.exact) {
@@ -447,6 +461,7 @@ function findExamDefinition(examName) {
     }
     if (ok && def.onlyLiquor && !isLiquor) ok = false;
     if (ok && def.internal === true && !isLiquor) ok = false;
+    if (ok && def.category === "Virologia" && isLiquor) ok = false;
     if (ok && def.onlyU1 && !isU1) ok = false;
     if (ok && def.onlyPleural     && !isPleural)     ok = false;
     if (ok && def.onlyAscitic     && !isAscitic)     ok = false;
@@ -465,7 +480,7 @@ function findExamDefinition(examName) {
     if (!ok) continue;
 
     // Se ainda não temos melhor, ou se este "match" é mais específico (string maior)
-    if (!bestDef || matchNorm.length > bestDef.match.length) {
+    if (!bestDef || matchNorm.length > normalize(bestDef.match).length) {
       bestDef = def;
     }
   }
@@ -499,6 +514,82 @@ function parseTimeToMinutes(timeStr) {
   const m = (timeStr || "").match(/^(\d{2}):(\d{2})$/);
   if (!m) return -1;
   return (+m[1] * 60) + (+m[2]);
+}
+
+function isRangeToken(str) {
+  return /\d[\d.,]*\s*(?:-|–|\ba\b|\bat[eé]\b)\s*\d/i.test(str || "");
+}
+
+function isCd4OrCd8Label(normName) {
+  if (!normName || /CD4\+?\/CD8\+?|CD4\s*\/\s*CD8/.test(normName)) return false;
+  return (
+    normName.includes("CD45/CD3/CD4") ||
+    normName.includes("CD45/CD3/CD8") ||
+    normName.includes("CD45+/CD3+/CD4+") ||
+    normName.includes("CD45+/CD3+/CD8+") ||
+    normName.includes("CD3+/CD4+") ||
+    normName.includes("CD3+/CD8+") ||
+    normName.includes("LINFOCITOS T CD4") ||
+    normName.includes("LINFOCITOS T CD8")
+  );
+}
+
+function extractCd4Cd8Absolute(rawLine, parts) {
+  const valueCols = (parts || []).slice(1);
+
+  // 1. Prioriza coluna com unidade absoluta (células/mm³, cel/mm3, cel/uL, /mm³, /µL) que NÃO seja faixa de referência
+  for (const col of valueCols) {
+    if (isRangeToken(col)) continue;
+    if (/(?:c[eé]l(?:ulas?)?\s*\/\s*(?:mm[3³]|u?l|µl)|\/\s*(?:mm[3³]|u?l|µl))/i.test(col)) {
+      const m = col.match(/([<>]?\s*\d[\d.,]*)/);
+      if (m) return { value: m[1].replace(/\s+/g, " ").trim(), isPercent: false };
+    }
+  }
+
+  // 2. Se houver coluna de % seguida de outra coluna numérica (sem % e sem faixa de referência), usa a coluna absoluta
+  for (let i = 0; i < valueCols.length; i++) {
+    const col = valueCols[i];
+    if (/%/.test(col) && i + 1 < valueCols.length && !isRangeToken(valueCols[i + 1]) && !/%/.test(valueCols[i + 1])) {
+      const m = valueCols[i + 1].match(/([<>]?\s*\d[\d.,]*)/);
+      if (m) return { value: m[1].replace(/\s+/g, " ").trim(), isPercent: false };
+    }
+  }
+
+  // 3. Linha copiada com espaços simples (ex.: "CD45/CD3/CD4 : 01,79% 13 células/mm³ 32-61% 493-1666 células/mm³")
+  const afterLabel = rawLine.replace(
+    /^.*?(?:CD45\+?\/CD3\+?\/CD[48]\+?|CD3\+?\/CD[48]\+?|LINF[OÓ]CITOS\s+T\s+CD[48]\+?)\s*[:=]?\s*/i,
+    ""
+  );
+  const mSingleUnit = afterLabel.match(/(?:^|[\s%])([<>]?\s*\d[\d.,]*)\s*(?:c[eé]l(?:ulas?)?\s*\/\s*(?:mm[3³]|u?l|µl)|\/\s*(?:mm[3³]|u?l|µl))/i);
+  if (mSingleUnit) {
+    const matchIdx = afterLabel.indexOf(mSingleUnit[0]);
+    const beforeMatch = afterLabel.slice(0, matchIdx);
+    if (!/[-–]\s*$/.test(beforeMatch)) {
+      return { value: mSingleUnit[1].replace(/\s+/g, " ").trim(), isPercent: false };
+    }
+  }
+  const mAfterPct = afterLabel.match(/\d[\d.,]*\s*%\s+([<>]?\s*\d[\d.,]*)(?!\s*[-–%])/);
+  if (mAfterPct) {
+    return { value: mAfterPct[1].replace(/\s+/g, " ").trim(), isPercent: false };
+  }
+
+  // 4. Coluna numérica sem % e sem faixa de referência
+  for (const col of valueCols) {
+    if (!/%/.test(col) && !isRangeToken(col)) {
+      const m = col.match(/([<>]?\s*\d[\d.,]*)/);
+      if (m) return { value: m[1].replace(/\s+/g, " ").trim(), isPercent: false };
+    }
+  }
+
+  // 5. Fallback: linha contendo apenas percentual (ex.: laudo com % e absoluto em linhas separadas)
+  for (const col of valueCols) {
+    if (/%/.test(col) && !isRangeToken(col)) {
+      const m = col.match(/(\d[\d.,]*\s*%)/);
+      if (m) return { value: m[1].trim(), isPercent: true };
+    }
+  }
+
+  return null;
 }
 
 // ---------- PARSER DOS EXAMES ----------
@@ -710,11 +801,12 @@ function parseExams(rawText) {
     const isPericardial = normLine.includes("PERICARDICO") || normSection.includes("PERICARDICO");
     const isUrine = normLine.includes("URINA") || normSection.includes("URINA");
 
-    // 1. Tenta Smart Split primeiro
+    // 1. Tenta Smart Split primeiro (exceto CD4/CD8, que possuem múltiplas colunas % + absoluto)
     let bestMatchDef = null;
     for (const def of examDefinitions) {
       if (def.onlyLiquor     && !isLiquor)     continue;
       if (def.internal === true && !isLiquor)  continue;
+      if (def.category === "Virologia" && isLiquor) continue;
       if (def.onlyU1         && !isU1)         continue;
       if (def.onlyPleural    && !isPleural)    continue;
       if (def.onlyAscitic    && !isAscitic)    continue;
@@ -727,20 +819,22 @@ function parseExams(rawText) {
       if (isPericardial && !def.onlyPericardial) continue;
       if (isUrine && def.category !== "Urina 1" && def.abbr !== "RelAlb/Cr") continue;
 
-      if (normLine.includes(def.match)) {
-        if (!bestMatchDef || def.match.length > bestMatchDef.match.length) {
+      const matchNorm = normalize(def.match);
+      if (normLine.includes(matchNorm)) {
+        if (!bestMatchDef || matchNorm.length > normalize(bestMatchDef.match).length) {
           bestMatchDef = def;
         }
       }
     }
 
-    if (bestMatchDef) {
-      const matchPos = normLine.indexOf(bestMatchDef.match);
+    if (bestMatchDef && bestMatchDef.abbr !== "CD4" && bestMatchDef.abbr !== "CD8") {
+      const bestMatchNorm = normalize(bestMatchDef.match);
+      const matchPos = normLine.indexOf(bestMatchNorm);
       if (matchPos !== -1) {
         const prefix = line.slice(0, matchPos);
         const isValidPrefix = /^[^\w]*$/.test(prefix) || /^\d+[\s.)-]*$/.test(prefix.trim());
         if (isValidPrefix) {
-          const splitIndex = matchPos + bestMatchDef.match.length;
+          const splitIndex = matchPos + bestMatchNorm.length;
           const namePart = line.slice(0, splitIndex).trim();
           const remainderRaw = line.slice(splitIndex).trim();
           
@@ -748,7 +842,7 @@ function parseExams(rawText) {
           if (remainderClean) {
             const normRemainderClean = normalize(remainderClean);
             const startsWithVal = /^[<>*]?\s*\d/.test(remainderClean);
-            const isQualitative = /^(REAGENTE|NAO\s+REAGENTE|NEGATIVO|POSITIVO|INDETERMINADO|NORMAL|DETECTADO|NAO\s+DETECTADO|NEG|POS|NR|AUSENCIA|AUSENTE|AUSENTES|NAO\s+FORAM|PARCIAL)\b/.test(normRemainderClean);
+            const isQualitative = /^(REAGENTE|NAO\s+REAGENTE|NEGATIVO|POSITIVO|INDETERMINADO|NORMAL|DETECTADO|NAO\s+DETECTADO|INDETECTAVEL|NAO\s+DETECTAVEL|ABAIXO\s+DO\s+LIMITE|INFERIOR\s+AO\s+LIMITE|ACIMA\s+DO\s+LIMITE|SUPERIOR\s+AO\s+LIMITE|MENOR\s+QUE|MAIOR\s+QUE|NEG|POS|NR|AUSENCIA|AUSENTE|AUSENTES|NAO\s+FORAM|PARCIAL)\b/.test(normRemainderClean);
             
             if (startsWithVal || isQualitative) {
               let valuePart = remainderClean;
@@ -756,15 +850,15 @@ function parseExams(rawText) {
               if (doubleSpaceIndex !== -1) {
                 valuePart = remainderClean.slice(0, doubleSpaceIndex).trim();
               } else {
-                const mQual1 = remainderClean.match(/^(NAO\s+REAGENTE|REAGENTE|NEGATIVO|POSITIVO|INDETERMINADO|NORMAL|DETECTADO|NAO\s+DETECTADO|NEG|POS|NR|AUSENCIA|AUSENTE|AUSENTES|PARCIAL)\b/i);
+                const mQual1 = remainderClean.match(/^(N[AÃ]O\s+REAGENTE|REAGENTE|NEGATIVO|POSITIVO|INDETERMINADO|NORMAL|DETECTADO|N[AÃ]O\s+DETECTADO|INDETECT[AÁ]VEL|N[AÃ]O\s+DETECT[AÁ]VEL|NEG|POS|NR|AUS[EÊ]NCIA|AUSENTE|AUSENTES|PARCIAL)\b/i);
                 if (mQual1) {
                   const firstQual = mQual1[0];
                   const rest = remainderClean.slice(mQual1.index + firstQual.length).trim();
-                  const mQual2 = rest.match(/^(NAO\s+REAGENTE|REAGENTE|NEGATIVO|POSITIVO|INDETERMINADO|NORMAL|DETECTADO|NAO\s+DETECTADO|NEG|POS|NR|AUSENCIA|AUSENTE|AUSENTES|PARCIAL)\b/i);
+                  const mQual2 = rest.match(/^(N[AÃ]O\s+REAGENTE|REAGENTE|NEGATIVO|POSITIVO|INDETERMINADO|NORMAL|DETECTADO|N[AÃ]O\s+DETECTADO|INDETECT[AÁ]VEL|N[AÃ]O\s+DETECT[AÁ]VEL|NEG|POS|NR|AUS[EÊ]NCIA|AUSENTE|AUSENTES|PARCIAL)\b/i);
                   if (mQual2) {
                     valuePart = firstQual;
                   } else {
-                    const isRef = /^(ATE|NORMAL|ADULTOS|HOMENS|MULHERES|VALOR|VALORES|LIMITES|LIMITE|REFERENCIA|REF)\b/i.test(normalize(rest)) || /^[<>=\d]/.test(rest);
+                    const isRef = /^(ATE|NORMAL|ADULTOS|HOMENS|MULHERES|VALOR|VALORES|LIMITES|LIMITE|REFERENCIA|REF)\b/i.test(normalize(rest)) || (/^[<>=\d]/.test(rest) && bestMatchDef.category !== "Virologia");
                     if (isRef) {
                       valuePart = firstQual;
                     }
@@ -783,6 +877,34 @@ function parseExams(rawText) {
       parts = line.split(/\s{2,}|\t+/).filter(Boolean);
     }
 
+    // 2b. Fallback para "Resultado: <valor>" com espaço simples
+    if (parts.length < 2 && currentSection) {
+      const mRes = line.match(/^(Resultado\s*:?)\s+(.+)$/i);
+      if (mRes) {
+        parts = [mRes[1].trim(), mRes[2].trim()];
+      }
+    }
+
+    // 2c. CD4/CD8 absolutos (mesmo quando copiados com espaços simples)
+    if (isCd4OrCd8Label(normLine)) {
+      const cdName = parts[0] || line;
+      const cdNormName = normalize(cdName);
+      const cdExtracted = extractCd4Cd8Absolute(line, parts.length >= 2 ? parts : [line]);
+      if (cdExtracted) {
+        exams.push({
+          date: currentDate || "",
+          time: currentTime || "",
+          section: currentSection || "",
+          name: cdName,
+          value: cdExtracted.value,
+          unit: cdExtracted.isPercent ? "%" : "cel/mm³",
+          normName: cdNormName,
+          isPercent: cdExtracted.isPercent
+        });
+      }
+      continue;
+    }
+
     if (parts.length < 2) continue;
 
     let name = parts[0];
@@ -795,28 +917,10 @@ function parseExams(rawText) {
       normName = normalize(name);
     }
 
-    // CD4/CD8 absolutos
-    if (normName.includes("CD45/CD3/CD4") || normName.includes("CD45/CD3/CD8")) {
-      const absField = parts[2] || parts[1] || "";
-      const mAbs = absField.match(/[\d.,]+/);
-      if (mAbs) {
-        exams.push({
-          date: currentDate || "",
-          time: currentTime || "",
-          section: currentSection || "",
-          name,
-          value: mAbs[0],
-          unit: "cel/mm³",
-          normName
-        });
-      }
-      continue;
-    }
-
     // Quantitativos ou Qualitativos
     let parsedAsQuant = false;
     if (/\d/.test(valueUnit)) {
-      const m = valueUnit.match(/^([<>*]?\s*[+-]?\s*[\d.,]+)\s*(.*)$/);
+      const m = valueUnit.match(/^([<>*]?\s*[+-]?\s*[\d.,]+(?:\s*(?:[x×]\s*10\s*\^?\s*[+-]?\d+|e[+-]\d+))?)\s*(.*)$/i);
       if (m) {
         exams.push({
           date: currentDate || "",
@@ -1252,6 +1356,8 @@ function buildPericardialText(bucket, selectedAbbrs) {
   return buildGenericFluidText(bucket, selectedAbbrs, "Per", "Líq. Pericárdico");
 }
 
+const viralLoadAbbrs = new Set(["CV-HIV", "PCR-CMV", "HBV-DNA"]);
+
 // ---------- Construção por data ----------
 
 function buildDateMap(exams, selectedAbbrs) {
@@ -1272,8 +1378,69 @@ function buildDateMap(exams, selectedAbbrs) {
     }
     const bucket = dateMap.get(collectionKey);
 
-    if (!bucket[def.abbr] || (bucket[def.abbr].fromGaso && !ex.fromGaso)) {
-      bucket[def.abbr] = { value: ex.value, category: def.category, fromGaso: !!ex.fromGaso };
+    // Consolida exames de carga viral em múltiplas linhas (Detectado + cópias/UI + Log)
+    if (viralLoadAbbrs.has(def.abbr)) {
+      const normUnit = normalize(ex.unit || "");
+      const normVal = normalize(ex.value || "");
+      const isLog = /\bLOG\b/.test(normUnit) || /\bLOG\b/.test(normVal);
+      const isQuant = !isLog && /\d/.test(ex.value || "");
+
+      if (!bucket[def.abbr]) {
+        bucket[def.abbr] = {
+          value: "",
+          category: def.category,
+          fromGaso: false,
+          quantVal: "",
+          quantUnit: "",
+          logVal: "",
+          qualVal: ""
+        };
+      }
+      const entry = bucket[def.abbr];
+
+      if (isQuant && !entry.quantVal) {
+        const mEmbedded = (ex.value || "").match(/([<>]=?\s*\d[\d.,]*)\s*(c[oó]pias\/mL|UI\/mL)/i);
+        if (mEmbedded && !/^[<>*+-]?\s*\d/.test((ex.value || "").trim())) {
+          entry.quantVal = mEmbedded[1].replace(/\s+/g, " ").trim();
+          entry.quantUnit = /copia/i.test(normalize(mEmbedded[2])) ? "cópias/mL" : "UI/mL";
+        } else {
+          entry.quantVal = ex.value;
+          if (/COPIA/.test(normUnit)) entry.quantUnit = "cópias/mL";
+          else if (/UI\s*\/\s*ML/.test(normUnit)) entry.quantUnit = "UI/mL";
+          else entry.quantUnit = (ex.unit || "").trim();
+        }
+      } else if (isLog && !entry.logVal) {
+        entry.logVal = (ex.value || "").replace(/\s*\(?\s*log.*$/i, "").trim();
+      } else if (!isQuant && !isLog) {
+        if (!entry.qualVal || (normalize(entry.qualVal) === "DETECTADO" && normVal !== "DETECTADO")) {
+          entry.qualVal = ex.value;
+        }
+      }
+
+      if (entry.quantVal) {
+        const base = entry.quantUnit ? `${entry.quantVal} ${entry.quantUnit}` : entry.quantVal;
+        entry.value = entry.logVal ? `${base} (${entry.logVal} log)` : base;
+      } else if (entry.logVal) {
+        entry.value = `${entry.logVal} log`;
+      } else {
+        entry.value = entry.qualVal;
+      }
+      continue;
+    }
+
+    const shouldOverwritePercentCd =
+      (def.abbr === "CD4" || def.abbr === "CD8") &&
+      bucket[def.abbr] &&
+      bucket[def.abbr].isPercent &&
+      !ex.isPercent;
+
+    if (!bucket[def.abbr] || (bucket[def.abbr].fromGaso && !ex.fromGaso) || shouldOverwritePercentCd) {
+      bucket[def.abbr] = {
+        value: ex.value,
+        category: def.category,
+        fromGaso: !!ex.fromGaso,
+        isPercent: !!ex.isPercent
+      };
     }
   }
   return dateMap;

@@ -15,7 +15,15 @@
   const glycemiaPeriodSelect = document.getElementById("glycemiaPeriodSelect");
 
   let glycemiaChartInstance = null;
-  app.insulinMarkers = JSON.parse(localStorage.getItem("insulinMarkers") || "[]");
+  app.insulinMarkers = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("insulinMarkers") || "[]");
+    if (Array.isArray(saved)) app.insulinMarkers = saved.filter(marker =>
+      typeof marker?.type === "string" && Number.isFinite(marker.timestamp) &&
+      Number.isFinite(new Date(marker.timestamp).getTime()));
+  } catch {
+    // Marcadores locais inválidos não impedem uma nova leitura.
+  }
 
   // Format date/time helper for datetime-local default
   function formatLocalISO(timestamp) {
@@ -27,12 +35,11 @@
     const m = (str || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})$/);
     if (!m) return null;
     const day = parseInt(m[1]);
-    const month = parseInt(m[2]) - 1;
+    const month = Number(m[2]);
     const year = parseInt(m[3]);
     const hour = parseInt(m[4]);
     const minute = parseInt(m[5]);
-    const date = new Date(year, month, day, hour, minute);
-    return isNaN(date.getTime()) ? null : date.getTime();
+    return ClinicalUtils.localTimestamp(year, month, day, hour, minute);
   }
 
   // Set default datetime to now on load
@@ -45,7 +52,7 @@
     const readings = [];
 
     // Match 26/06/2026 17:30   149,0
-    const lineRegex = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})\s+([+-]?\d+(?:[\.,]\d+)?)/;
+    const lineRegex = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})\s+([+-]?\d+(?:[\.,]\d+)?)(?=\s|$)/;
 
     for (const line of lines) {
       const match = line.match(lineRegex);
@@ -57,7 +64,8 @@
         const minute = parseInt(match[5]);
         const value = parseFloat(match[6].replace(",", "."));
 
-        const dateObj = new Date(year, parseInt(month) - 1, parseInt(day), hour, minute);
+        const timestamp = ClinicalUtils.localTimestamp(year, Number(month), Number(day), hour, minute);
+        if (!Number.isFinite(timestamp) || !Number.isFinite(value)) continue;
         readings.push({
           day,
           month,
@@ -65,7 +73,7 @@
           hour,
           minute,
           value,
-          timestamp: dateObj.getTime(),
+          timestamp,
           dateKey: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
         });
       }
@@ -320,7 +328,7 @@
             if (!timeChoice) return;
 
             const finalTimestamp = parseDateTimeStr(timeChoice);
-            if (!finalTimestamp) {
+            if (!Number.isFinite(finalTimestamp)) {
               alert("Formato de data/hora inválido. Use DD/MM/AAAA HH:MM");
               return;
             }
@@ -435,12 +443,16 @@
 
       const tag = document.createElement("div");
       tag.className = "insulin-marker-tag";
-      tag.innerHTML = `
-        <span>${m.type} (${day}/${month} ${hr}:${min})</span>
-        <button type="button" class="btn-remove-marker" data-index="${idx}" title="Remover">&times;</button>
-      `;
+      const label = document.createElement("span");
+      label.textContent = `${m.type} (${day}/${month} ${hr}:${min})`;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn-remove-marker";
+      remove.title = "Remover";
+      remove.textContent = "×";
+      tag.append(label, remove);
 
-      tag.querySelector(".btn-remove-marker").addEventListener("click", () => {
+      remove.addEventListener("click", () => {
         app.insulinMarkers.splice(idx, 1);
         localStorage.setItem("insulinMarkers", JSON.stringify(app.insulinMarkers));
         renderInsulinMarkersList();
@@ -453,18 +465,22 @@
     });
   }
 
+  function clearResult() {
+    glycemiaOutput.value = "";
+    glycemiaStatus.textContent = "";
+    if (glycemiaChartInstance) {
+      glycemiaChartInstance.destroy();
+      glycemiaChartInstance = null;
+    }
+    updateGlycemiaStats([]);
+    app.lastGlycemiaReadings = null;
+    if (insulinDateTime) insulinDateTime.value = "";
+  }
+
   function handleGenerate() {
     const input = glycemiaInput.value.trim();
-    if (!input) {
-      glycemiaOutput.value = "";
-      glycemiaStatus.textContent = "";
-      if (glycemiaChartInstance) {
-        glycemiaChartInstance.destroy();
-        glycemiaChartInstance = null;
-      }
-      updateGlycemiaStats([]);
-      return;
-    }
+    clearResult();
+    if (!input) return;
 
     try {
       const readings = parseGlycemia(input);
@@ -487,6 +503,7 @@
       drawGlycemiaChart(readings);
       app.lastGlycemiaReadings = readings;
     } catch (e) {
+      clearResult();
       console.error(e);
       glycemiaOutput.value = "Erro ao processar os dados. Verifique a formatação.";
       glycemiaStatus.textContent = "Erro!";
@@ -495,26 +512,31 @@
   }
 
   // Setup UI Listeners
-  btnGenerateGlycemia?.addEventListener("click", handleGenerate);
+  glycemiaInput?.addEventListener("input", () => {
+    if (!glycemiaOutput.value) return;
+    clearResult();
+    app.notifyComposerUpdate?.();
+  });
+
+  btnGenerateGlycemia?.addEventListener("click", () => {
+    handleGenerate();
+    app.notifyComposerUpdate?.();
+  });
 
   btnClearGlycemiaInput?.addEventListener("click", () => {
     glycemiaInput.value = "";
-    glycemiaOutput.value = "";
-    glycemiaStatus.textContent = "";
-    if (glycemiaChartInstance) {
-      glycemiaChartInstance.destroy();
-      glycemiaChartInstance = null;
-    }
-    updateGlycemiaStats([]);
-    app.lastGlycemiaReadings = null;
+    clearResult();
   });
 
   btnCopyGlycemia?.addEventListener("click", () => {
     const text = glycemiaOutput.value;
-    if (!text) return;
+    const readings = app.lastGlycemiaReadings;
+    if (!text || !readings) return;
     navigator.clipboard.writeText(text).then(() => {
+      if (app.lastGlycemiaReadings !== readings) return;
       glycemiaStatus.textContent = "Copiado para o clipboard!";
       setTimeout(() => {
+        if (app.lastGlycemiaReadings !== readings) return;
         glycemiaStatus.textContent = "Histórico gerado!";
       }, 2000);
     });
@@ -538,14 +560,20 @@
     }
   });
 
-  btnClearInsulinMarkers?.addEventListener("click", () => {
+  function resetGlycemiaMarkers() {
     app.insulinMarkers = [];
-    localStorage.setItem("insulinMarkers", JSON.stringify([]));
+    localStorage.removeItem("insulinMarkers");
     renderInsulinMarkersList();
     if (app.lastGlycemiaReadings) {
       drawGlycemiaChart(app.lastGlycemiaReadings);
     }
-  });
+  }
+
+  btnClearInsulinMarkers?.addEventListener("click", resetGlycemiaMarkers);
+  app.resetGlycemiaMarkers = () => {
+    if (insulinTypeSelect) insulinTypeSelect.selectedIndex = 0;
+    resetGlycemiaMarkers();
+  };
 
   glycemiaPeriodSelect?.addEventListener("change", () => {
     if (app.lastGlycemiaReadings) {

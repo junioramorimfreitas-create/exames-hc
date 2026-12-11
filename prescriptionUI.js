@@ -155,7 +155,7 @@
       const content = (!sys.items || sys.items.length === 0)
         ? "-"
         : sys.items.map(i => i.formattedText).join(" + ");
-      return `<div class="presc-system-line"><strong class="presc-system-name">${sys.systemName}:</strong> ${content}</div>`;
+      return `<div class="presc-system-line"><strong class="presc-system-name">${sys.systemName}:</strong> ${ClinicalUtils.escapeHtml(content)}</div>`;
     });
 
     if (prescOutput) {
@@ -251,7 +251,7 @@
 
           chip.innerHTML = `
             ${badgePrefix}
-            <span class="chip-text">${item.formattedText}</span>
+            <span class="chip-text">${ClinicalUtils.escapeHtml(item.formattedText)}</span>
             ${tagActionsHtml}
             <button type="button" class="chip-remove" title="Remover este item">&times;</button>
           `;
@@ -379,6 +379,7 @@
   function handleOrganize() {
     const rawText = (prescInput && prescInput.value) ? prescInput.value.trim() : "";
     if (!rawText) {
+      clearResults();
       showStatus("Por favor, cole a prescrição do Soul MV antes de organizar.", "error");
       return;
     }
@@ -393,18 +394,24 @@
       renderCards();
       showStatus("Prescrição organizada com sucesso!", "success");
     } catch (err) {
+      clearResults();
       console.error("Erro ao organizar prescrição:", err);
       showStatus("Erro ao processar a prescrição. Verifique o texto colado.", "error");
     }
   }
 
   // Limpar entrada e resultados
-  function handleClear() {
-    if (prescInput) prescInput.value = "";
+  function clearResults() {
     if (prescOutput) prescOutput.innerHTML = "";
     currentSystemsState = [];
     selectedChipItem = null;
     renderCards();
+    app.notifyComposerUpdate?.();
+  }
+
+  function handleClear() {
+    if (prescInput) prescInput.value = "";
+    clearResults();
     showStatus("Dados limpos.", "info");
   }
 

@@ -221,7 +221,7 @@
 
   function updateTable() {
     const raw = (rawInput?.value || "").trim();
-    if (!raw) {
+    if (!raw || !app.last) {
       if (tableContainer) {
         tableContainer.innerHTML = `<div class="culture-empty-state">Cole o laudo de exames à esquerda para gerar a tabela comparativa por data/hora.</div>`;
       }
@@ -248,7 +248,7 @@
   });
 
   btnExportExcel?.addEventListener("click", () => {
-    if (!lastAOA) updateTable();
+    updateTable();
     if (!lastAOA) return;
     exportExcel(lastAOA);
   });

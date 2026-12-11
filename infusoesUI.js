@@ -6,6 +6,7 @@
  */
 
 (function () {
+  const { escapeHtml } = window.ClinicalUtils;
   let currentDrug = null;
   let customDilutions = [];
   let customDrugs = [];
@@ -18,6 +19,7 @@
     cacheElements();
     if (!elements.container) return;
 
+    window.__EXAMES_APP__.resetInfusionPatient = resetInfusionPatient;
     loadCustomDrugs();
     loadCustomDilutions();
     loadFavorites();
@@ -87,7 +89,7 @@
 
     let html = `<button type="button" class="category-btn active" data-cat="all">Todas as Categorias</button>`;
     cats.forEach(c => {
-      html += `<button type="button" class="category-btn" data-cat="${c.id}">${c.name}</button>`;
+      html += `<button type="button" class="category-btn" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`;
     });
 
     elements.categoryFilterContainer.innerHTML = html;
@@ -123,13 +125,13 @@
     const userCustomDrugs = drugList.filter(d => d.isCustom);
 
     standardDrugs.forEach(d => {
-      html += `<option value="${d.id}">${d.name}</option>`;
+      html += `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)}</option>`;
     });
 
     if (userCustomDrugs.length) {
       html += `<optgroup label="★ Medicamentos Personalizados">`;
       userCustomDrugs.forEach(d => {
-        html += `<option value="${d.id}">★ ${d.name}</option>`;
+        html += `<option value="${escapeHtml(d.id)}">★ ${escapeHtml(d.name)}</option>`;
       });
       html += `</optgroup>`;
     }
@@ -216,7 +218,7 @@
     // Atualizar Presets
     let presetHtml = "";
     drug.presets.forEach((p, idx) => {
-      presetHtml += `<option value="${idx}">${p.label}</option>`;
+      presetHtml += `<option value="${idx}">${escapeHtml(p.label)}</option>`;
     });
 
     // Adicionar diluições personalizadas salvas para este medicamento
@@ -224,7 +226,7 @@
     if (customForDrug.length) {
       presetHtml += `<optgroup label="Minhas Diluições Personalizadas">`;
       customForDrug.forEach(cd => {
-        presetHtml += `<option value="custom_${cd.id}">★ ${cd.label}</option>`;
+        presetHtml += `<option value="custom_${escapeHtml(cd.id)}">★ ${escapeHtml(cd.label)}</option>`;
       });
       presetHtml += `</optgroup>`;
     }
@@ -256,7 +258,7 @@
         elements.contextSelectRow.style.display = "block";
         let ctxHtml = "";
         drug.contexts.forEach(c => {
-          ctxHtml += `<option value="${c.id}">${c.name}</option>`;
+          ctxHtml += `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`;
         });
         elements.contextSelect.innerHTML = ctxHtml;
       } else {
@@ -307,8 +309,13 @@
     const context = (currentDrug.contexts && currentDrug.contexts.find(c => c.id === selectedCtxId)) || (currentDrug.contexts && currentDrug.contexts[0]);
 
     // Caso não haja valor digitado
-    if (isNaN(inputVal) || inputVal <= 0) {
+    if (!inputValueStr.trim()) {
       renderEmptyResult(context);
+      return;
+    }
+
+    if (!Number.isFinite(inputVal) || inputVal <= 0) {
+      renderErrorResult("Informe uma velocidade numérica maior que zero.", context);
       return;
     }
 
@@ -420,7 +427,7 @@
         <div style="${activeStyle}">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="color: var(--text-primary); font-size: 0.85rem;">
-              ${isActive ? "▸ " : "• "}<strong>${r.text}</strong>
+              ${isActive ? "▸ " : "• "}<strong>${escapeHtml(r.text)}</strong>
             </span>
             ${isActive ? `<span class="status-badge ${badgeClass}" style="font-size: 0.75rem; padding: 2px 6px;">SELECIONADO</span>` : ""}
           </div>
@@ -479,7 +486,7 @@
     if (elements.unitErrorNoticeBox) {
       if (data.unitError) {
         elements.unitErrorNoticeBox.style.display = "block";
-        elements.unitErrorNoticeBox.innerHTML = `<strong>Possível Erro de Unidade:</strong> ${data.unitError}`;
+        elements.unitErrorNoticeBox.innerHTML = `<strong>Possível Erro de Unidade:</strong> ${escapeHtml(data.unitError)}`;
       } else {
         elements.unitErrorNoticeBox.style.display = "none";
       }
@@ -487,14 +494,14 @@
 
     // Cálculo Passo a Passo
     if (elements.stepByStepBox) {
-      elements.stepByStepBox.innerHTML = data.steps.map(s => `<div>• ${s}</div>`).join("");
+      elements.stepByStepBox.innerHTML = data.steps.map(s => `<div>• ${escapeHtml(s)}</div>`).join("");
     }
 
     // Equivalências de Unidades Simultâneas
     if (elements.equivalencesBox) {
       if (data.drug.equivalences && data.drug.equivalences.length) {
         elements.equivalencesBox.style.display = "block";
-        elements.equivalencesBox.innerHTML = `<strong>Equivalências Notáveis:</strong><br>` + data.drug.equivalences.map(e => `• ${e}`).join("<br>");
+        elements.equivalencesBox.innerHTML = `<strong>Equivalências Notáveis:</strong><br>` + data.drug.equivalences.map(e => `• ${escapeHtml(e)}`).join("<br>");
       } else {
         elements.equivalencesBox.style.display = "none";
       }
@@ -521,9 +528,32 @@
     if (elements.btnCopySteps) elements.btnCopySteps.disabled = disabled;
   }
 
+  function resetInfusionPatient() {
+    elements.weightInput.value = "";
+    elements.inputValueInput.value = "";
+    document.getElementById("calcHeightInput").value = "";
+    document.getElementById("calcGenderSelect").selectedIndex = 0;
+    document.getElementById("idealWeightResultText").textContent = "";
+    for (const id of ["btnApplyIdealWeight", "btnApplyAdjustedWeight"]) {
+      document.getElementById(id).onclick = null;
+    }
+    localStorage.removeItem("examesHC_infusoes_history");
+    renderHistory();
+    updateCalculation();
+  }
+
   function renderEmptyResult(context) {
     if (!elements.resultCard) return;
-    if (elements.resultOutputValueLabel) elements.resultOutputValueLabel.textContent = "--";
+    for (const label of [elements.resultDilutionLabel, elements.resultConcLabel,
+      elements.resultWeightLabel, elements.resultInputValueLabel, elements.resultOutputValueLabel]) {
+      if (label) label.textContent = "--";
+    }
+    if (elements.resultTitle) elements.resultTitle.textContent = currentDrug?.name || "";
+    if (elements.equivalencesBox) elements.equivalencesBox.style.display = "none";
+    if (elements.criticalCheckRow) elements.criticalCheckRow.style.display = "none";
+    if (elements.criticalCheckbox) elements.criticalCheckbox.checked = false;
+    if (elements.btnCopyResult) elements.btnCopyResult.disabled = true;
+    if (elements.btnCopySteps) elements.btnCopySteps.disabled = true;
     if (elements.stepByStepBox) elements.stepByStepBox.innerHTML = "<em>Preencha o valor da bomba em mL/h para visualizar o cálculo.</em>";
     if (elements.statusBadge) {
       elements.statusBadge.className = "status-badge badge-info";
@@ -535,8 +565,9 @@
 
   function renderErrorResult(msg, context) {
     if (!elements.resultCard) return;
+    renderEmptyResult(context);
     if (elements.resultOutputValueLabel) elements.resultOutputValueLabel.textContent = "Erro";
-    if (elements.stepByStepBox) elements.stepByStepBox.innerHTML = `<span style="color:var(--danger);">${msg}</span>`;
+    if (elements.stepByStepBox) elements.stepByStepBox.textContent = msg;
     if (elements.statusBadge) {
       elements.statusBadge.className = "status-badge badge-danger";
       elements.statusBadge.textContent = "Dados Incompletos";
@@ -901,11 +932,11 @@
       let html = "";
       history.forEach(h => {
         html += `<tr>
-          <td>${h.time}</td>
-          <td><strong>${h.drugName}</strong> (${h.presetLabel})</td>
-          <td>${engine.formatNumber(h.inputValue)} ${h.inputUnit}</td>
-          <td><strong>${engine.formatNumber(h.outputValue)} ${h.outputUnit}</strong></td>
-          <td><span class="status-badge badge-${h.statusLevel}">${h.statusLevel.toUpperCase()}</span></td>
+          <td>${escapeHtml(h.time)}</td>
+          <td><strong>${escapeHtml(h.drugName)}</strong> (${escapeHtml(h.presetLabel)})</td>
+          <td>${engine.formatNumber(h.inputValue)} ${escapeHtml(h.inputUnit)}</td>
+          <td><strong>${engine.formatNumber(h.outputValue)} ${escapeHtml(h.outputUnit)}</strong></td>
+          <td><span class="status-badge badge-${escapeHtml(h.statusLevel)}">${escapeHtml(h.statusLevel.toUpperCase())}</span></td>
         </tr>`;
       });
 

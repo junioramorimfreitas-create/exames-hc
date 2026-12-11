@@ -541,16 +541,21 @@
     });
   }
 
+  function clearResult() {
+    vitalsOutput.value = "";
+    vitalsStatus.textContent = "";
+    if (vitalsDiuresisBadge) vitalsDiuresisBadge.style.display = "none";
+    if (vitalsChartInstance) {
+      vitalsChartInstance.destroy();
+      vitalsChartInstance = null;
+    }
+    app.lastVitals = null;
+  }
+
   function handleGenerate() {
     const input = vitalsInput.value.trim();
     if (!input) {
-      vitalsOutput.value = "";
-      vitalsStatus.textContent = "";
-      if (vitalsDiuresisBadge) vitalsDiuresisBadge.style.display = "none";
-      if (vitalsChartInstance) {
-        vitalsChartInstance.destroy();
-        vitalsChartInstance = null;
-      }
+      clearResult();
       if (typeof app.notifyComposerUpdate === "function") app.notifyComposerUpdate();
       return;
     }
@@ -572,6 +577,7 @@
       app.lastVitals = parsed;
       if (typeof app.notifyComposerUpdate === "function") app.notifyComposerUpdate();
     } catch (e) {
+      clearResult();
       console.error(e);
       vitalsOutput.value = "Erro ao processar os dados. Verifique a formatação.";
       vitalsStatus.textContent = "Erro!";
@@ -636,14 +642,7 @@
 
   btnClearVitalsInput?.addEventListener("click", () => {
     vitalsInput.value = "";
-    vitalsOutput.value = "";
-    vitalsStatus.textContent = "";
-    if (vitalsDiuresisBadge) vitalsDiuresisBadge.style.display = "none";
-    if (vitalsChartInstance) {
-      vitalsChartInstance.destroy();
-      vitalsChartInstance = null;
-    }
-    app.lastVitals = null;
+    clearResult();
     if (typeof app.notifyComposerUpdate === "function") app.notifyComposerUpdate();
   });
 
@@ -687,6 +686,8 @@
   app.formatVitalsOutput = formatOutput;
   app.resetVitalsBhAccumulator = () => {
     bhSavedDays = [];
+    if (vitalsWeightInput) vitalsWeightInput.value = "";
+    if (vitalsHoursInput) vitalsHoursInput.value = "24";
     renderBhAccumulator();
     if (vitalsDiuresisBadge) vitalsDiuresisBadge.style.display = "none";
   };

@@ -1674,7 +1674,7 @@ function showToast(message) {
 
   const toast = document.createElement("div");
   toast.className = "toast";
-  toast.innerHTML = `<span>${message}</span>`;
+  toast.textContent = message;
   toastContainer.appendChild(toast);
   
   // Trigger transition
@@ -1902,6 +1902,15 @@ if (rawInput) {
   });
 }
 
+function invalidateExamResults() {
+  const app = window.__EXAMES_APP__;
+  if (!app) return;
+  app.last = null;
+  app.updateTable?.();
+  app.updateChart?.();
+  app.notifyComposerUpdate?.();
+}
+
 function autoGenerate() {
   updateFilterCount();
   if (!rawInput || !outputText || !statusEl) return;
@@ -1910,18 +1919,7 @@ function autoGenerate() {
   if (!raw) {
     outputText.value = "";
     statusEl.textContent = "";
-    if (window.__EXAMES_APP__) {
-      window.__EXAMES_APP__.last = null;
-      if (typeof window.__EXAMES_APP__.updateTable === "function") {
-        window.__EXAMES_APP__.updateTable();
-      }
-      if (typeof window.__EXAMES_APP__.updateChart === "function") {
-        window.__EXAMES_APP__.updateChart();
-      }
-      if (typeof window.__EXAMES_APP__.notifyComposerUpdate === "function") {
-        window.__EXAMES_APP__.notifyComposerUpdate();
-      }
-    }
+    invalidateExamResults();
     return;
   }
 
@@ -1933,6 +1931,7 @@ function autoGenerate() {
   if (!exams.length && !gasos.length) {
     outputText.value = "Nenhum exame reconhecido. Confira se o texto foi copiado completo do sistema.";
     statusEl.textContent = "";
+    invalidateExamResults();
     return;
   }
 

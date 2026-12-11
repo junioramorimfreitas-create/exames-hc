@@ -15,7 +15,15 @@
   const temperaturePeriodSelect = document.getElementById("temperaturePeriodSelect");
 
   let temperatureChartInstance = null;
-  app.antibioticStartMarkers = JSON.parse(localStorage.getItem("antibioticStartMarkers") || "[]");
+  app.antibioticStartMarkers = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem("antibioticStartMarkers") || "[]");
+    if (Array.isArray(saved)) app.antibioticStartMarkers = saved.filter(marker =>
+      typeof marker?.name === "string" && Number.isFinite(marker.timestamp) &&
+      Number.isFinite(new Date(marker.timestamp).getTime()));
+  } catch {
+    // Marcadores locais inválidos não impedem uma nova leitura.
+  }
 
   // Format date/time helper for datetime-local default
   function formatLocalISO(timestamp) {
@@ -27,12 +35,11 @@
     const m = (str || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})$/);
     if (!m) return null;
     const day = parseInt(m[1]);
-    const month = parseInt(m[2]) - 1;
+    const month = Number(m[2]);
     const year = parseInt(m[3]);
     const hour = parseInt(m[4]);
     const minute = parseInt(m[5]);
-    const date = new Date(year, month, day, hour, minute);
-    return isNaN(date.getTime()) ? null : date.getTime();
+    return ClinicalUtils.localTimestamp(year, month, day, hour, minute);
   }
 
   // Set default datetime to now on load
@@ -46,7 +53,7 @@
 
     // Match "01/07/2026 13:57\tsinal_menos 35,0"
     // or "01/07/2026 13:57\t35,0"
-    const lineRegex = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})\s+(?:[a-zA-Z0-9_]+\s+)?([+-]?\d+(?:[\.,]\d+)?)/;
+    const lineRegex = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})\s+(?:[a-zA-Z0-9_]+\s+)?([+-]?\d+(?:[\.,]\d+)?)(?=\s|$)/;
 
     for (const line of lines) {
       const match = line.match(lineRegex);
@@ -60,7 +67,8 @@
 
         // Ignore values strictly less than 34
         if (value >= 34.0) {
-          const dateObj = new Date(year, parseInt(month) - 1, parseInt(day), hour, minute);
+          const timestamp = ClinicalUtils.localTimestamp(year, Number(month), Number(day), hour, minute);
+          if (!Number.isFinite(timestamp) || !Number.isFinite(value)) continue;
           readings.push({
             day,
             month,
@@ -68,7 +76,7 @@
             hour,
             minute,
             value,
-            timestamp: dateObj.getTime(),
+            timestamp,
             dateKey: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
           });
         }
@@ -258,7 +266,7 @@
             if (!timeChoice) return;
 
             const finalTimestamp = parseDateTimeStr(timeChoice);
-            if (!finalTimestamp) {
+            if (!Number.isFinite(finalTimestamp)) {
               alert("Formato de data/hora inválido. Use DD/MM/AAAA HH:MM");
               return;
             }
@@ -373,12 +381,16 @@
 
       const tag = document.createElement("div");
       tag.className = "antibiotic-marker-tag";
-      tag.innerHTML = `
-        <span>Início de ${m.name} (${day}/${month} ${hr}:${min})</span>
-        <button type="button" class="btn-remove-marker" data-index="${idx}" title="Remover">&times;</button>
-      `;
+      const label = document.createElement("span");
+      label.textContent = `Início de ${m.name} (${day}/${month} ${hr}:${min})`;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn-remove-marker";
+      remove.title = "Remover";
+      remove.textContent = "×";
+      tag.append(label, remove);
 
-      tag.querySelector(".btn-remove-marker").addEventListener("click", () => {
+      remove.addEventListener("click", () => {
         app.antibioticStartMarkers.splice(idx, 1);
         localStorage.setItem("antibioticStartMarkers", JSON.stringify(app.antibioticStartMarkers));
         renderAntibioticStartMarkersList();
@@ -391,18 +403,21 @@
     });
   }
 
+  function clearResult() {
+    temperatureOutput.value = "";
+    temperatureStatus.textContent = "";
+    if (temperatureChartInstance) {
+      temperatureChartInstance.destroy();
+      temperatureChartInstance = null;
+    }
+    app.lastTemperatureReadings = null;
+    if (antibioticStartDateTime) antibioticStartDateTime.value = "";
+  }
+
   function handleGenerate() {
     const input = temperatureInput.value.trim();
-    if (!input) {
-      temperatureOutput.value = "";
-      temperatureStatus.textContent = "";
-      if (temperatureChartInstance) {
-        temperatureChartInstance.destroy();
-        temperatureChartInstance = null;
-      }
-      app.lastTemperatureReadings = null;
-      return;
-    }
+    clearResult();
+    if (!input) return;
 
     try {
       const readings = parseTemperature(input);
@@ -425,6 +440,7 @@
       drawTemperatureChart(readings);
       app.lastTemperatureReadings = readings;
     } catch (e) {
+      clearResult();
       console.error(e);
       temperatureOutput.value = "Erro ao processar os dados. Verifique a formatação.";
       temperatureStatus.textContent = "Erro!";
@@ -433,25 +449,31 @@
   }
 
   // Setup UI Listeners
-  btnGenerateTemperature?.addEventListener("click", handleGenerate);
+  temperatureInput?.addEventListener("input", () => {
+    if (!temperatureOutput.value) return;
+    clearResult();
+    app.notifyComposerUpdate?.();
+  });
+
+  btnGenerateTemperature?.addEventListener("click", () => {
+    handleGenerate();
+    app.notifyComposerUpdate?.();
+  });
 
   btnClearTemperatureInput?.addEventListener("click", () => {
     temperatureInput.value = "";
-    temperatureOutput.value = "";
-    temperatureStatus.textContent = "";
-    if (temperatureChartInstance) {
-      temperatureChartInstance.destroy();
-      temperatureChartInstance = null;
-    }
-    app.lastTemperatureReadings = null;
+    clearResult();
   });
 
   btnCopyTemperature?.addEventListener("click", () => {
     const text = temperatureOutput.value;
-    if (!text) return;
+    const readings = app.lastTemperatureReadings;
+    if (!text || !readings) return;
     navigator.clipboard.writeText(text).then(() => {
+      if (app.lastTemperatureReadings !== readings) return;
       temperatureStatus.textContent = "Copiado para o clipboard!";
       setTimeout(() => {
+        if (app.lastTemperatureReadings !== readings) return;
         temperatureStatus.textContent = "Histórico gerado!";
       }, 2000);
     });
@@ -478,14 +500,20 @@
     antibioticNameInput.value = "";
   });
 
-  btnClearAntibioticStartMarkers?.addEventListener("click", () => {
+  function resetTemperatureMarkers() {
     app.antibioticStartMarkers = [];
-    localStorage.setItem("antibioticStartMarkers", JSON.stringify([]));
+    localStorage.removeItem("antibioticStartMarkers");
     renderAntibioticStartMarkersList();
     if (app.lastTemperatureReadings) {
       drawTemperatureChart(app.lastTemperatureReadings);
     }
-  });
+  }
+
+  btnClearAntibioticStartMarkers?.addEventListener("click", resetTemperatureMarkers);
+  app.resetTemperatureMarkers = () => {
+    if (antibioticNameInput) antibioticNameInput.value = "";
+    resetTemperatureMarkers();
+  };
 
   temperaturePeriodSelect?.addEventListener("change", () => {
     if (app.lastTemperatureReadings) {

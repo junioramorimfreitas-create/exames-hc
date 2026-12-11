@@ -45,23 +45,8 @@
   /**
    * Converte entrada numérica aceitando ponto ou vírgula decimal.
    */
-  function parseNumber(val) {
-    if (val === null || val === undefined || typeof val === "boolean") return NaN;
-    if (typeof val === "number") return Number.isFinite(val) ? val : NaN;
-    const raw = String(val).trim();
-    if (!raw) return NaN;
-    // Remove espaços internos e separador de milhar apenas se houver vírgula decimal explícita
-    let normalized = raw.replace(/\s+/g, "");
-    if (normalized.includes(",") && normalized.includes(".")) {
-      // Ex: "1.000,5" -> "1000.5"
-      normalized = normalized.replace(/\./g, "").replace(",", ".");
-    } else {
-      normalized = normalized.replace(",", ".");
-    }
-    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalized)) return NaN;
-    const num = Number(normalized);
-    return Number.isFinite(num) ? num : NaN;
-  }
+  const { parseNumber } = typeof module !== "undefined" && module.exports
+    ? require("./clinicalUtils.js") : window.ClinicalUtils;
 
   /**
    * Converte string/Date/número em timestamp em milissegundos (horário local).

@@ -1383,7 +1383,7 @@
               <label for="prescOutput" style="margin-bottom:0; font-weight: 600;">Texto formatado para o prontuário / round</label>
               <span id="prescStatus" class="status-text"></span>
             </div>
-            <div id="prescOutput" class="presc-output-box" contenteditable="true" spellcheck="false" data-placeholder="A prescrição organizada pelos 7 sistemas aparecerá aqui pronta para cópia..."></div>
+            <div id="prescOutput" class="presc-output-box" contenteditable="plaintext-only" spellcheck="false" data-placeholder="A prescrição organizada pelos 7 sistemas aparecerá aqui pronta para cópia..."></div>
           </div>
           
           <div class="row" style="position: relative;">
@@ -2377,6 +2377,7 @@ AUCτ = D / CL   |   AUC24 = AUCτ × 24 / τ   |   AUC/MIC = AUC24 / MIC</pre>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Chart.js para gráficos -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="clinicalUtils.js"></script>
   <script src="script.js"></script>
   <script src="tableExport.js"></script>
   <script src="chartManager.js"></script>

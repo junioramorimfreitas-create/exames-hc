@@ -6,13 +6,8 @@
 
 (function () {
   // Parsing de números aceitando ponto ou vírgula
-  function parseNumericInput(val) {
-    if (val === null || val === undefined) return NaN;
-    if (typeof val === "number") return val;
-    const cleanStr = String(val).trim().replace(",", ".");
-    if (cleanStr === "") return NaN;
-    return parseFloat(cleanStr);
-  }
+  const { parseNumber: parseNumericInput } = typeof module !== "undefined" && module.exports
+    ? require("./clinicalUtils.js") : window.ClinicalUtils;
 
   // Formatação clínica de números (remove zeros desnecessários, sem notação científica)
   function formatNumber(num, maxDecimals = 3) {
@@ -131,6 +126,7 @@
         return { error: `Unidade não suportada: ${unit}` };
     }
 
+    if (!Number.isFinite(dose)) return { error: "Resultado fora do intervalo numérico" };
     return { value: dose, steps };
   }
 
@@ -228,6 +224,7 @@
         return { error: `Unidade não suportada: ${unit}` };
     }
 
+    if (!Number.isFinite(rate)) return { error: "Resultado fora do intervalo numérico" };
     return { value: rate, steps };
   }
 

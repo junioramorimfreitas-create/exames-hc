@@ -5,6 +5,8 @@
  */
 
 (function () {
+  const { escapeHtml } = typeof module !== "undefined" && module.exports
+    ? require("./clinicalUtils.js") : window.ClinicalUtils;
   // Normalização de texto sem acentos e minúsculo
   function cleanText(str) {
     return (str || "")
@@ -1065,7 +1067,7 @@
 
       const plainLine = `${sys.name}: ${content}`;
       const boldLine = `**${sys.name}:** ${content}`;
-      const htmlLine = `<p style="margin: 0 0 4px 0;"><b>${sys.name}:</b> ${content}</p>`;
+      const htmlLine = `<p style="margin: 0 0 4px 0;"><b>${sys.name}:</b> ${escapeHtml(content)}</p>`;
 
       resultLines.push(plainLine);
       boldResultLines.push(boldLine);

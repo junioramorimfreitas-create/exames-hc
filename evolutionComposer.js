@@ -254,6 +254,10 @@
     document.getElementById("btnClearGlycemiaInput")?.click();
     document.getElementById("btnClearTemperatureInput")?.click();
 
+    app.resetGlycemiaMarkers();
+    app.resetTemperatureMarkers();
+    app.resetInfusionPatient();
+
     // 6. Limpar Vancocinemia (quando carregada)
     if (typeof app.clearVancomycinForm === "function") {
       app.clearVancomycinForm();

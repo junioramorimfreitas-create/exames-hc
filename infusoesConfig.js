@@ -327,6 +327,7 @@
         allowedUnits: ["mg/kg/h"],
         presets: [
           { label: "100 mg em 50 mL (2 mg/mL)", amountMg: 100, volumeMl: 50, concMgMl: 2 },
+          { label: "100 mg em 100 mL (1 mg/mL)", amountMg: 100, volumeMl: 100, concMgMl: 1 },
           { label: "250 mg em 50 mL (5 mg/mL)", amountMg: 250, volumeMl: 50, concMgMl: 5 },
           { label: "500 mg em 100 mL (5 mg/mL)", amountMg: 500, volumeMl: 100, concMgMl: 5 },
           { label: "500 mg em 250 mL (2 mg/mL)", amountMg: 500, volumeMl: 250, concMgMl: 2 }
@@ -526,6 +527,7 @@
         preferredUnit: "mcg/kg/min",
         allowedUnits: ["mcg/kg/min"],
         presets: [
+          { label: "50 mg em 100 mL (0,5 mg/mL)", amountMg: 50, volumeMl: 100, concMgMl: 0.5, concMcgMl: 500 },
           { label: "100 mg em 100 mL (1 mg/mL)", amountMg: 100, volumeMl: 100, concMgMl: 1, concMcgMl: 1000 }
         ],
         commercialPresentations: [

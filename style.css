@@ -654,7 +654,7 @@ body.dark-theme .btn-primary:hover {
     align-items: stretch;
   }
 
-  button {
+  .actions > button {
     width: 100%;
   }
 }
@@ -711,6 +711,7 @@ body.dark-theme .btn-primary:hover {
   width: 450px !important;
   max-width: 90vw !important;
   height: 100vh !important;
+  height: 100dvh !important;
   margin-bottom: 0 !important;
   background-color: var(--bg-card) !important;
   border-left: 1px solid var(--border-color) !important;
@@ -2363,6 +2364,7 @@ body.dark-theme .vitals-diuresis-badge.oliguria {
   width: 520px;
   max-width: 94vw;
   height: 100vh;
+  height: 100dvh;
   background-color: var(--bg-card);
   border-left: 1px solid var(--border-color);
   box-shadow: var(--shadow-lg);
@@ -2499,11 +2501,17 @@ body.dark-theme .vitals-diuresis-badge.oliguria {
     top: 0;
     left: -280px;
     height: 100vh;
+    height: 100dvh;
     max-height: 100vh;
+    max-height: 100dvh;
     width: 260px !important;
     border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
     z-index: 1010;
-    padding: 18px 14px !important;
+    padding: 18px 14px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body.mobile-nav-open {
+    overflow: hidden;
   }
 
   .app-sidebar.mobile-open {
@@ -4076,8 +4084,179 @@ body.dark-theme .cult-diag-badge.badge-info {
 }
 
 @media (max-width: 640px) {
-  #labSheetDialog { padding: 14px; }
+  #labSheetDialog {
+    width: calc(100vw - 12px);
+    max-height: 94dvh;
+    padding: 14px;
+  }
   .sheet-identity-fields { grid-template-columns: 1fr; }
   .sheet-collection fieldset { padding-inline-start: 10px; }
-  #sheetPreview { height: 52vh; }
+  .sheet-actions { flex-direction: column; align-items: stretch; }
+  .sheet-actions > button,
+  .sheet-actions > a { width: 100%; min-height: 42px; }
+  .sheet-custom-presets button { min-height: 38px; }
+  #sheetCollections { max-height: 32dvh; }
+  #sheetPreview { height: 46dvh; }
+}
+
+@media (max-width: 760px) {
+  html, body {
+    overflow-x: clip;
+  }
+
+  body {
+    padding: 8px 6px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .page.app-main {
+    padding: 14px 12px;
+    border-radius: var(--radius-md);
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="datetime-local"],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .app-topbar {
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    gap: 10px;
+  }
+
+  .topbar-title-group {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .topbar-title-group > div {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .app-topbar h1 {
+    font-size: 1.28rem;
+    line-height: 1.2;
+  }
+
+  .app-topbar .subtitle {
+    font-size: 0.8rem;
+  }
+
+  .btn-mobile-menu {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+  }
+
+  .app-topbar .header-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .btn-composer-trigger {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .app-topbar .btn-theme {
+    margin-top: 0;
+    align-self: center;
+    flex-shrink: 0;
+  }
+
+  .sidebar-nav .tab-btn,
+  .btn-sidebar-reset {
+    min-height: 42px;
+  }
+
+  .settings-popover,
+  .settings-popover.settings-popover-wide {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: 75dvh;
+    overflow-y: auto;
+    z-index: 1020;
+  }
+
+  .data-table-wrapper,
+  .vitals-timeline-wrap,
+  #tableContainer {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-card {
+    width: calc(100vw - 24px);
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+
+  .vanco-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .vanco-subtabs {
+    width: 100%;
+  }
+
+  .vanco-subtabs .seg-btn {
+    flex: 1;
+    text-align: center;
+    min-height: 38px;
+  }
+
+  .vanco-topbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .vanco-topbar-actions button {
+    min-height: 40px;
+  }
+
+  .vanco-kpi-value {
+    font-size: 1.35rem;
+  }
+
+  .vanco-suggested-value {
+    font-size: 1.02rem;
+  }
+}
+
+@media (max-width: 679px) {
+  .vanco-summary-pane-right {
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  #glycemiaChartContainer,
+  #temperatureChartContainer,
+  .vanco-chart-canvas-wrap {
+    height: 260px !important;
+  }
+
+  #glycemiaChart,
+  #temperatureChart,
+  #vitalsChart,
+  #vancoConcentrationChart {
+    max-height: 260px;
+  }
 }

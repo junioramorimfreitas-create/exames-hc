@@ -2186,6 +2186,19 @@ updateFilterCount();
   const appSidebar = document.getElementById("appSidebar");
   const btnToggleSidebar = document.getElementById("btnToggleSidebar");
   const btnMobileSidebar = document.getElementById("btnMobileSidebar");
+  const btnResetPatientSidebar = document.getElementById("btnResetPatientSidebar");
+
+  function setMobileSidebarOpen(open) {
+    if (!appSidebar) return;
+    appSidebar.classList.toggle("mobile-open", open);
+    if (drawerBackdrop) drawerBackdrop.classList.toggle("open", open);
+    if (btnMobileSidebar) btnMobileSidebar.setAttribute("aria-expanded", String(open));
+    if (document.body) document.body.classList.toggle("mobile-nav-open", open);
+  }
+
+  function closeMobileSidebar() {
+    setMobileSidebarOpen(false);
+  }
 
   // Estado da sidebar (expandida vs recolhida)
   if (appSidebar && btnToggleSidebar) {
@@ -2207,10 +2220,22 @@ updateFilterCount();
   }
 
   if (btnMobileSidebar && appSidebar) {
+    btnMobileSidebar.setAttribute("aria-expanded", "false");
     btnMobileSidebar.addEventListener("click", () => {
-      appSidebar.classList.toggle("mobile-open");
+      setMobileSidebarOpen(!appSidebar.classList.contains("mobile-open"));
     });
   }
+  if (drawerBackdrop) {
+    drawerBackdrop.addEventListener("click", closeMobileSidebar);
+  }
+  if (btnResetPatientSidebar) {
+    btnResetPatientSidebar.addEventListener("click", closeMobileSidebar);
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && appSidebar && appSidebar.classList.contains("mobile-open")) {
+      closeMobileSidebar();
+    }
+  });
 
   const tabs = [
     {
@@ -2303,7 +2328,7 @@ updateFilterCount();
           if (item.title && typeof document !== "undefined") {
             document.title = `${item.title} · Buxador`;
           }
-          if (appSidebar) appSidebar.classList.remove("mobile-open");
+          closeMobileSidebar();
           if (updateHash && window.history && window.history.replaceState) {
             window.history.replaceState(null, "", `#${item.hash}`);
           }

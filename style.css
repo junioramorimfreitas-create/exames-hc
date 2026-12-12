@@ -3239,6 +3239,9 @@ body.dark-theme .cult-diag-badge.badge-info {
   border-radius: var(--radius-md);
   padding: 14px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .vanco-compact-card {
@@ -3250,6 +3253,7 @@ body.dark-theme .cult-diag-badge.badge-info {
 .vanco-compact-section {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-color);
+  min-width: 0;
 }
 
 .vanco-compact-section:last-of-type {
@@ -3259,13 +3263,13 @@ body.dark-theme .cult-diag-badge.badge-info {
 
 .vanco-compact-card.vanco-form-split {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
 @media (min-width: 900px) {
   .vanco-compact-card.vanco-form-split {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
     align-items: start;
   }
@@ -3290,20 +3294,31 @@ body.dark-theme .cult-diag-badge.badge-info {
 
 .vanco-fields-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px 10px;
 }
 
-@media (min-width: 480px) {
+@media (min-width: 560px) {
   .vanco-fields-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .vanco-fields-3col {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .vanco-sample-compact-grid {
     grid-template-columns: 0.85fr 1.35fr;
   }
+}
+
+.vanco-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.vanco-field input,
+.vanco-field select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .vanco-field-full {
@@ -3401,6 +3416,8 @@ body.dark-theme .cult-diag-badge.badge-info {
   color: var(--text-secondary);
   margin-top: 4px;
   line-height: 1.35;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .vanco-field-error {
@@ -3451,13 +3468,13 @@ body.dark-theme .cult-diag-badge.badge-info {
 /* Card Unificado de Resultados */
 .vanco-summary-split {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
 @media (min-width: 680px) {
   .vanco-summary-split {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
 }
@@ -3606,7 +3623,7 @@ body.dark-theme .cult-diag-badge.badge-info {
 
 .vanco-pk-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
   gap: 8px;
 }
 
@@ -3677,13 +3694,18 @@ body.dark-theme .cult-diag-badge.badge-info {
 /* Aba Informações & Configurações */
 .vanco-info-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+
+.vanco-info-grid > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (min-width: 900px) {
   .vanco-info-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -3699,6 +3721,8 @@ body.dark-theme .cult-diag-badge.badge-info {
   color: var(--text-primary);
   line-height: 1.5;
   margin-bottom: 8px;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .vanco-info-list {
@@ -3710,11 +3734,21 @@ body.dark-theme .cult-diag-badge.badge-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+#vancomycinSection code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .vanco-formulas-box {
   margin: 0;
   padding: 10px 12px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--bg-page);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
@@ -3729,6 +3763,8 @@ body.dark-theme .cult-diag-badge.badge-info {
   font-size: 0.82rem;
   color: var(--text-secondary);
   line-height: 1.6;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .vanco-refs-links a {
@@ -3744,11 +3780,21 @@ body.dark-theme .cult-diag-badge.badge-info {
 .vanco-tests-output {
   margin-top: 10px;
   padding: 10px 12px;
+  max-width: 100%;
   background: var(--bg-page);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   max-height: 260px;
+  overflow-x: auto;
   overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+#vancoReferenceCasesBar .preset-pill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
 }
 
 
@@ -4217,6 +4263,15 @@ body.dark-theme .cult-diag-badge.badge-info {
     flex: 1;
     text-align: center;
     min-height: 38px;
+    white-space: normal;
+    line-height: 1.25;
+    padding: 6px 8px;
+  }
+
+  .vanco-formulas-box {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.75rem;
   }
 
   .vanco-topbar-actions {

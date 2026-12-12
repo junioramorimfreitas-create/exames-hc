@@ -23,7 +23,6 @@
     loadCustomDrugs();
     loadCustomDilutions();
     loadFavorites();
-    populateCategoryFilters();
     populateDrugDropdown();
     bindEvents();
     checkFirstUseDisclaimer();
@@ -37,7 +36,6 @@
   function cacheElements() {
     elements = {
       container: document.getElementById("infusionsSection"),
-      categoryFilterContainer: document.getElementById("infusionCategoryFilters"),
       drugSelect: document.getElementById("infusionDrugSelect"),
       presetSelect: document.getElementById("infusionPresetSelect"),
       customDilutionBtn: document.getElementById("btnCustomDilution"),
@@ -83,38 +81,9 @@
     };
   }
 
-  function populateCategoryFilters() {
-    if (!elements.categoryFilterContainer || !window.__INFUSOES_CONFIG__) return;
-    const cats = window.__INFUSOES_CONFIG__.categories;
-
-    let html = `<button type="button" class="category-btn active" data-cat="all">Todas as Categorias</button>`;
-    cats.forEach(c => {
-      html += `<button type="button" class="category-btn" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`;
-    });
-
-    elements.categoryFilterContainer.innerHTML = html;
-
-    elements.categoryFilterContainer.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      [...elements.categoryFilterContainer.querySelectorAll("button")].forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      filterDrugsByCategory(btn.dataset.cat);
-    });
-  }
-
-  function filterDrugsByCategory(catId) {
-    if (!window.__INFUSOES_CONFIG__) return;
-    let filtered = window.__INFUSOES_CONFIG__.drugs;
-    if (catId !== "all") {
-      filtered = filtered.filter(d => d.category === catId);
-    }
-    populateDrugSelectWithOptions(filtered);
-  }
-
   function populateDrugDropdown() {
     if (!window.__INFUSOES_CONFIG__) return;
-    filterDrugsByCategory("all");
+    populateDrugSelectWithOptions(window.__INFUSOES_CONFIG__.drugs);
   }
 
   function populateDrugSelectWithOptions(drugList) {

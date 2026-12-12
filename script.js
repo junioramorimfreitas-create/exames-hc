@@ -595,6 +595,32 @@ function extractCd4Cd8Absolute(rawLine, parts) {
 // ---------- PARSER DOS EXAMES ----------
 
 const gasCalciumLabel = /^(?:CALCIO\s+ION(?:ICO|IZADO)\b|C?CA\s*(?:[2²]\+|\+\+)(?=$|[\s:=(]))(?:\s*\([^)]*\))?[\s:=]*(.*)$/i;
+const sheetSmartSplitLabels = [
+  "CLEARANCE DE CREATININA",
+  "DEPURACAO DE CREATININA",
+  "NEUTROFILOS SEGMENTADOS",
+  "NEUTROFILOS BASTONETES",
+  "CREATINOQUINASE FRACAO MB",
+  "TEMPO DE COAGULACAO",
+  "TEMPO DE TROMBINA",
+  "LACTATO ARTERIAL",
+  "LACTATO VENOSO",
+  "LACTATO PLASMATICO",
+  "ACIDO LACTICO",
+  "CK-MB MASSA",
+  "CK MB MASSA",
+  "CK-MB ATIVIDADE",
+  "SEGMENTADOS",
+  "BASTONETES",
+  "EOSINOFILOS",
+  "LINFOCITOS",
+  "MONOCITOS",
+  "GLICEMIA",
+  "LACTATO",
+  "CK-MB",
+  "CK MB",
+  "CKMB"
+];
 
 function parseExams(rawText) {
   const lines = rawText.split(/\r?\n/);
@@ -645,7 +671,7 @@ function parseExams(rawText) {
 
     // Cabeçalho de Urina 1, Líquido Pleural e outros fluidos corporais (Bug 5 + Bug 3)
     // Não requer " - " — qualquer linha que identifique o tipo de fluido é tratada como cabeçalho
-    if (/(URINA TIPO 1|URINA T1|URINA T\.1|URINA AMOSTRA ISOLADA|PLEURAL|ASCITICO|ASCITE|SINOVIAL|PERICARDICO)/i.test(line)) {
+    if (/(URINA TIPO 1|URINA T1|URINA T\.1|URINA AMOSTRA ISOLADA|URINA (?:DE )?24\s*(?:H|HORAS?)|PLEURAL|ASCITICO|ASCITE|SINOVIAL|PERICARDICO)/i.test(line)) {
       currentSection = line.trim();
       pendingGasoCaIon = false;
       continue;
@@ -829,6 +855,17 @@ function parseExams(rawText) {
       }
     }
 
+    if (!bestMatchDef && !isLiquor && !isU1 && !isPleural && !isAscitic && !isSynovial && !isPericardial) {
+      for (const label of sheetSmartSplitLabels) {
+        if (isUrine && label !== "CLEARANCE DE CREATININA" && label !== "DEPURACAO DE CREATININA") continue;
+        if (normLine.includes(label)) {
+          if (!bestMatchDef || label.length > normalize(bestMatchDef.match).length) {
+            bestMatchDef = { match: label, abbr: "__SHEET_EXTRA__", category: "SheetExtra" };
+          }
+        }
+      }
+    }
+
     if (bestMatchDef && bestMatchDef.abbr !== "CD4" && bestMatchDef.abbr !== "CD8") {
       const bestMatchNorm = normalize(bestMatchDef.match);
       const matchPos = normLine.indexOf(bestMatchNorm);
@@ -1000,6 +1037,7 @@ function parseGasometrias(rawText) {
     currentValores = null;
     calcium = null;
     awaitingCalcium = false;
+    calciumCorrection = "";
     lactateUnit = "";
   }
 

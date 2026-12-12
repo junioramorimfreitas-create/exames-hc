@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>Exames laboratoriais · Buxador</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='2' y1='2' x2='38' y2='38' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%23115e59'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='11' fill='url(%23g)'/%3E%3Crect x='9.5' y='8.5' width='17' height='23' rx='3.5' fill='%23ffffff' fill-opacity='0.96'/%3E%3Cpath d='M13.5 14H22.5' stroke='%230f766e' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M13.5 18.8H21' stroke='%2364748b' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M13.5 23.4H18.5' stroke='%2394a3b8' stroke-width='1.9' stroke-linecap='round'/%3E%3Ccircle cx='27.5' cy='27' r='7.2' fill='%23115e59'/%3E%3Ccircle cx='27.5' cy='27' r='5.6' fill='%2334d399'/%3E%3Cpath d='M25 27.1L26.8 28.9L30.2 25.3' stroke='%23064e3b' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -13,7 +14,24 @@
     <!-- Sidebar Lateral Recolhível -->
     <aside class="app-sidebar" id="appSidebar" aria-label="Menu de Ferramentas Clínicas">
       <div class="sidebar-brand">
-        <div class="brand-logo buxador-mark" title="Buxador">B</div>
+        <div class="brand-logo buxador-mark" title="Buxador">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="buxadorLogoBg" x1="2" y1="2" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0f766e"/>
+                <stop offset="100%" stop-color="#115e59"/>
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="11" fill="url(#buxadorLogoBg)"/>
+            <rect x="9.5" y="8.5" width="17" height="23" rx="3.5" fill="#ffffff" fill-opacity="0.96"/>
+            <path d="M13.5 14H22.5" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M13.5 18.8H21" stroke="#64748b" stroke-width="1.9" stroke-linecap="round"/>
+            <path d="M13.5 23.4H18.5" stroke="#94a3b8" stroke-width="1.9" stroke-linecap="round"/>
+            <circle cx="27.5" cy="27" r="7.2" fill="#115e59"/>
+            <circle cx="27.5" cy="27" r="5.6" fill="#34d399"/>
+            <path d="M25 27.1L26.8 28.9L30.2 25.3" stroke="#064e3b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
         <div class="brand-text">
           <span class="brand-title">Buxador</span>
           <span class="brand-subtitle">O melhor amigo do residente</span>
@@ -145,6 +163,7 @@
               <label for="outputText">Texto para o prontuário</label>
               <div class="exam-output-actions">
                 <button type="button" class="btn-primary" id="btnCopyText" disabled>Copiar resumo</button>
+                <button type="button" class="btn-secondary btn-small" data-open-lab-sheet>Folhão</button>
             <button type="button" class="btn-icon-gear" id="btnExamsSettings" data-popover-target="examsSettingsPopover" title="Configurações de data/hora, modo de saída e ações rápidas" aria-label="Configurações de exames">
               <svg class="gear-svg" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </button>
@@ -196,7 +215,7 @@
             <textarea id="outputText" readonly placeholder="O resumo das coletas aparecerá aqui."></textarea>
           </div>
           <div id="examsTablePanel" class="exam-view" role="tabpanel" aria-labelledby="examsTablePanelTab" hidden>
-            <div class="exam-view-toolbar"><h3>Coletas por data</h3><div class="exam-output-actions"><button type="button" class="btn-primary btn-small" id="openLabSheet">Exportar ficha HC em PDF</button><button type="button" class="btn-secondary btn-small" id="btnExportExcel" disabled>Exportar Excel</button></div></div>
+            <div class="exam-view-toolbar"><h3>Coletas por data</h3><div class="exam-output-actions"><button type="button" class="btn-primary btn-small" id="openLabSheet">Exportar Folhão</button><button type="button" class="btn-secondary btn-small" id="btnExportExcel" disabled>Exportar Excel</button></div></div>
             <div id="tableContainer" style="display: block;"></div>
           </div>
           <div id="examTrend" class="exam-view" role="tabpanel" aria-labelledby="examTrendTab" hidden>
@@ -1749,13 +1768,6 @@
       <div class="dashboard-grid">
         <!-- Coluna Esquerda: Formulários de Entrada -->
         <div class="left-panel">
-          
-          <!-- Filtro por Categoria -->
-          <div class="row">
-            <label style="margin-bottom: 6px;">Categoria</label>
-            <div id="infusionCategoryFilters" class="segmented-control" style="flex-wrap: wrap;"></div>
-          </div>
-
           <!-- Seleção de Medicamento -->
           <div class="row">
             <label for="infusionDrugSelect" style="margin-bottom: 6px;">Medicamento</label>
@@ -1883,166 +1895,137 @@
 
       <!-- SUB-ABA 1: Calculadora Enxuta -->
       <div id="vancoSubtabCalc" class="vanco-subtab-panel active">
-        <div class="vanco-layout-grid">
-          <!-- COLUNA ESQUERDA: Formulário Compacto em Card Único -->
-          <div class="vanco-form-col">
-            <div class="vanco-group-card vanco-compact-card">
-              <!-- Bloco 1: Esquema Atual & MIC -->
-              <div class="vanco-compact-section">
-                <div class="vanco-compact-heading">1. Esquema atual</div>
-                <div class="vanco-fields-grid">
-                  <div class="vanco-field">
-                    <label for="vancoDoseMg">Dose (mg)</label>
-                    <input type="text" id="vancoDoseMg" inputmode="decimal" placeholder="1000" />
-                    <div class="vanco-field-error" id="err_doseMg"></div>
-                  </div>
-                  <div class="vanco-field">
-                    <label for="vancoTauHours">Intervalo &tau; (h)</label>
-                    <input type="text" id="vancoTauHours" inputmode="decimal" placeholder="12" />
-                    <div class="vanco-field-error" id="err_tauHours"></div>
-                  </div>
-                  <div class="vanco-field">
-                    <label for="vancoDoseNumber">Dose n&ordm;</label>
-                    <input type="text" id="vancoDoseNumber" inputmode="numeric" placeholder="3" value="3" />
-                    <div class="vanco-field-error" id="err_doseNumber"></div>
-                  </div>
-                  <div class="vanco-field">
-                    <label for="vancoMicMgL">MIC (mg/L)</label>
-                    <input type="text" id="vancoMicMgL" inputmode="decimal" value="1" placeholder="1" />
-                    <div class="vanco-field-error" id="err_micMgL"></div>
-                  </div>
+        <div class="vanco-layout-stack">
+          <!-- Card Único Horizontal: 1. Esquema Atual | 2. Coletas + Simular -->
+          <div class="vanco-group-card vanco-compact-card vanco-form-split">
+            <!-- Metade Esquerda: Esquema Atual -->
+            <div class="vanco-compact-section">
+              <div class="vanco-compact-heading">1. Esquema atual</div>
+              <div class="vanco-fields-grid">
+                <div class="vanco-field">
+                  <label for="vancoDoseMg">Dose (mg)</label>
+                  <input type="text" id="vancoDoseMg" inputmode="decimal" placeholder="1000" />
+                  <div class="vanco-field-error" id="err_doseMg"></div>
                 </div>
-
-                <div class="vanco-fields-grid" style="margin-top: 8px;">
-                  <div class="vanco-field">
-                    <label for="vancoInfusionStart">In&iacute;cio da infus&atilde;o</label>
-                    <input type="datetime-local" id="vancoInfusionStart" />
-                    <div class="vanco-field-error" id="err_infusionStart"></div>
+                <div class="vanco-field">
+                  <label for="vancoTauHours">Intervalo &tau; (h)</label>
+                  <input type="text" id="vancoTauHours" inputmode="decimal" placeholder="12" />
+                  <div class="vanco-field-error" id="err_tauHours"></div>
+                </div>
+                <div class="vanco-field">
+                  <label for="vancoInfusionStart">In&iacute;cio da infus&atilde;o</label>
+                  <input type="datetime-local" id="vancoInfusionStart" />
+                  <div class="vanco-field-error" id="err_infusionStart"></div>
+                </div>
+                <div class="vanco-field">
+                  <label for="vancoInfusionEnd">Fim da infus&atilde;o</label>
+                  <input type="datetime-local" id="vancoInfusionEnd" />
+                  <div class="vanco-field-error" id="err_infusionEnd"></div>
+                </div>
+                <div class="vanco-field vanco-field-full">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
+                    <label for="vancoNextDosePlanned" style="margin-bottom: 0;">Pr&oacute;xima dose (prevista)</label>
+                    <button type="button" class="btn-link-compact" id="btnVancoAutoNextDose" title="Calcular Início + τ">In&iacute;cio + &tau;</button>
                   </div>
-                  <div class="vanco-field">
-                    <label for="vancoInfusionEnd">Fim da infus&atilde;o</label>
-                    <input type="datetime-local" id="vancoInfusionEnd" />
-                    <div class="vanco-field-error" id="err_infusionEnd"></div>
-                  </div>
-                  <div class="vanco-field vanco-field-full">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
-                      <label for="vancoNextDosePlanned" style="margin-bottom: 0;">Pr&oacute;xima dose (prevista)</label>
-                      <button type="button" class="btn-link-compact" id="btnVancoAutoNextDose" title="Calcular Início + τ">In&iacute;cio + &tau;</button>
-                    </div>
-                    <input type="datetime-local" id="vancoNextDosePlanned" />
-                    <div class="vanco-field-error" id="err_nextDosePlanned"></div>
-                  </div>
+                  <input type="datetime-local" id="vancoNextDosePlanned" />
+                  <div class="vanco-field-error" id="err_nextDosePlanned"></div>
                 </div>
               </div>
+            </div>
 
-              <!-- Bloco 2: Coletas -->
-              <div class="vanco-compact-section">
-                <div class="vanco-compact-heading">2. Coletas (mesmo intervalo)</div>
-                <div class="vanco-fields-grid">
-                  <div class="vanco-field">
-                    <label for="vancoC1Value">C1 — 1&ordf; coleta (mg/L)</label>
-                    <input type="text" id="vancoC1Value" inputmode="decimal" placeholder="Ex: 30" />
-                    <div class="vanco-field-error" id="err_c1Value"></div>
-                  </div>
-                  <div class="vanco-field">
-                    <label for="vancoC1Time">Hor&aacute;rio C1 (1–2h p&oacute;s-fim)</label>
-                    <input type="datetime-local" id="vancoC1Time" />
-                    <div class="vanco-field-error" id="err_c1Time"></div>
-                  </div>
-                  <div class="vanco-field">
-                    <label for="vancoC2Value">C2 — Vale (mg/L)</label>
-                    <input type="text" id="vancoC2Value" inputmode="decimal" placeholder="Ex: 12" />
-                    <div class="vanco-field-error" id="err_c2Value"></div>
-                  </div>
-                  <div class="vanco-field">
-                    <label for="vancoC2Time">Hor&aacute;rio C2 (pr&eacute;-dose)</label>
-                    <input type="datetime-local" id="vancoC2Time" />
-                    <div class="vanco-field-error" id="err_c2Time"></div>
-                  </div>
+            <!-- Metade Direita: Coletas + Simulação Manual -->
+            <div class="vanco-compact-section vanco-compact-section-right">
+              <div class="vanco-compact-heading">2. Coletas (mesmo intervalo)</div>
+              <div class="vanco-fields-grid">
+                <div class="vanco-field">
+                  <label for="vancoC1Value">C1 — 1&ordf; coleta (mg/L)</label>
+                  <input type="text" id="vancoC1Value" inputmode="decimal" placeholder="Ex: 30" />
+                  <div class="vanco-field-error" id="err_c1Value"></div>
+                </div>
+                <div class="vanco-field">
+                  <label for="vancoC1Time">Hor&aacute;rio C1 (1–2h p&oacute;s-fim)</label>
+                  <input type="datetime-local" id="vancoC1Time" />
+                  <div class="vanco-field-error" id="err_c1Time"></div>
+                </div>
+                <div class="vanco-field">
+                  <label for="vancoC2Value">C2 — Vale (mg/L)</label>
+                  <input type="text" id="vancoC2Value" inputmode="decimal" placeholder="Ex: 12" />
+                  <div class="vanco-field-error" id="err_c2Value"></div>
+                </div>
+                <div class="vanco-field">
+                  <label for="vancoC2Time">Hor&aacute;rio C2 (pr&eacute;-dose)</label>
+                  <input type="datetime-local" id="vancoC2Time" />
+                  <div class="vanco-field-error" id="err_c2Time"></div>
+                </div>
+                <div class="vanco-field">
+                  <label for="vancoSimDoseInput">Simular dose (mg) <span class="vanco-opt-tag">opcional</span></label>
+                  <input type="text" id="vancoSimDoseInput" inputmode="decimal" placeholder="Ex: 1250" />
+                </div>
+                <div class="vanco-field">
+                  <label for="vancoSimTauInput">Intervalo simulado (h) <span class="vanco-opt-tag">opcional</span></label>
+                  <input type="text" id="vancoSimTauInput" inputmode="decimal" placeholder="12" />
                 </div>
               </div>
-
-              <!-- Bloco 3: Simulação Manual (retrátil) -->
-              <details class="vanco-advanced-details">
-                <summary>Simular outra dose manual (opcional)</summary>
-                <div class="vanco-fields-grid" style="margin-top: 8px;">
-                  <div class="vanco-field">
-                    <label for="vancoSimDoseInput">Dose (mg)</label>
-                    <input type="text" id="vancoSimDoseInput" inputmode="decimal" placeholder="Ex: 1250" />
-                  </div>
-                  <div class="vanco-field">
-                    <label for="vancoSimTauInput">Intervalo (h)</label>
-                    <input type="text" id="vancoSimTauInput" inputmode="decimal" placeholder="12" />
-                  </div>
-                </div>
-              </details>
-
             </div>
           </div>
 
-          <!-- COLUNA DIREITA: Resultados Essenciais & Gráfico -->
-          <div class="vanco-results-col">
-            <div id="vancoValidationBanner" class="alert-box box-danger" style="display: none;"></div>
-            <div id="vancoWarningsBanner" class="alert-box box-attention" style="display: none;"></div>
+          <div id="vancoValidationBanner" class="alert-box box-danger" style="display: none;"></div>
+          <div id="vancoWarningsBanner" class="alert-box box-attention" style="display: none;"></div>
 
-            <!-- Card Unificado: Exposição Atual vs. Sugestão de Manutenção -->
-            <div class="output-card vanco-summary-card">
-              <div class="vanco-summary-split">
-                <!-- Lado Esquerdo: Esquema Atual -->
-                <div id="vancoCurrentCard" class="vanco-summary-pane">
-                  <div class="vanco-pane-head">
-                    <span class="vanco-eyebrow">Esquema atual</span>
-                    <span id="vancoCurrentStatusBadge" class="status-badge badge-info">--</span>
-                  </div>
-                  <div class="vanco-auc-hero">
-                    <strong id="vancoCurrentAuc24Val" class="vanco-kpi-value">-- mg&middot;h/L</strong>
-                    <span class="vanco-kpi-target">Meta: 400–600 &middot; AUC/MIC: <strong id="vancoCurrentAucMicVal">--</strong></span>
-                  </div>
-                  <div class="vanco-extrapolated-inline">
-                    <span>Pico est.: <strong id="vancoCurrentPeakEstVal">--</strong></span>
-                    <span>Vale est.: <strong id="vancoCurrentTroughEstVal">--</strong></span>
-                  </div>
+          <!-- Card Unificado: Exposição Atual vs. Sugestão de Manutenção -->
+          <div class="output-card vanco-summary-card">
+            <div class="vanco-summary-split">
+              <!-- Lado Esquerdo: Esquema Atual -->
+              <div id="vancoCurrentCard" class="vanco-summary-pane">
+                <div class="vanco-pane-head">
+                  <span class="vanco-eyebrow">Esquema atual</span>
+                  <span id="vancoCurrentStatusBadge" class="status-badge badge-info">--</span>
                 </div>
+                <div class="vanco-auc-hero">
+                  <strong id="vancoCurrentAuc24Val" class="vanco-kpi-value">-- mg&middot;h/L</strong>
+                  <span class="vanco-kpi-target">Meta: 400–600 &middot; AUC/MIC: <strong id="vancoCurrentAucMicVal">--</strong></span>
+                </div>
+                <div class="vanco-extrapolated-inline">
+                  <span>Pico est.: <strong id="vancoCurrentPeakEstVal">-- mg/L</strong></span>
+                  <span>Vale est.: <strong id="vancoCurrentTroughEstVal">-- mg/L</strong></span>
+                </div>
+              </div>
 
-                <!-- Lado Direito: Sugestão de Manutenção -->
-                <div id="vancoSuggestionCard" class="vanco-summary-pane vanco-summary-pane-right">
+              <!-- Lado Direito: Sugestão de Manutenção -->
+              <div id="vancoSuggestionCard" class="vanco-summary-pane vanco-summary-pane-right">
+                <div class="vanco-pane-head">
                   <span class="vanco-eyebrow">Sugest&atilde;o de manuten&ccedil;&atilde;o</span>
-                  <div id="vancoSuggestedDoseBox" class="vanco-suggested-highlight">--</div>
-                  <div id="vancoPredictedBlock">
-                    <div class="vanco-predicted-inline">
-                      <span>AUC24 prev.: <strong id="vancoPredictedAuc24Val">--</strong></span>
-                      <span>AUC/MIC prev.: <strong id="vancoPredictedAucMicVal">--</strong></span>
-                    </div>
-                    <div class="vanco-meta-sub" style="margin-top: 4px;">
-                      <span id="vancoPredictedPeakTroughVal">--</span>
-                    </div>
-                  </div>
-                  <div class="vanco-meta-sub">
-                    <span>Te&oacute;rica (500): <strong id="vancoTheoreticalDoseBox">--</strong></span>
-                  </div>
-                  <p id="vancoSuggestionExplanation" class="vanco-suggestion-desc-compact" style="display: none;"></p>
+                  <span class="vanco-meta-sub">Te&oacute;rica (500): <strong id="vancoTheoreticalDoseBox">--</strong></span>
                 </div>
-              </div>
-
-              <div id="vancoLimitationsBox" class="alert-box box-attention" style="display: none; margin-top: 10px;"></div>
-              <div id="vancoAltIntervalsBox" class="alert-box box-info" style="display: none; margin-top: 8px;"></div>
-              <div id="vancoSimResultBox" class="vanco-sim-result-compact" style="display: none;"></div>
-            </div>
-
-            <!-- Gráfico da Curva Concentração × Tempo -->
-            <div id="vancoChartCard" class="output-card vanco-result-card vanco-chart-compact">
-              <div id="vancoChartAreaSummary" class="vanco-area-summary" style="display: none;"></div>
-              <div style="height: 290px; width: 100%; position: relative;">
-                <canvas id="vancoConcentrationChart"></canvas>
+                <div class="vanco-suggested-highlight vanco-suggestion-hero">
+                  <div id="vancoSuggestedDoseBox" class="vanco-suggested-value">--</div>
+                  <span class="vanco-kpi-target">AUC24 prev.: <strong id="vancoPredictedAuc24Val">-- mg&middot;h/L</strong> &middot; AUC/MIC: <strong id="vancoPredictedAucMicVal">--</strong></span>
+                </div>
+                <div id="vancoPredictedBlock" class="vanco-extrapolated-inline">
+                  <span id="vancoPredictedPeakTroughVal">Pico prev.: -- mg/L &middot; Vale prev.: -- mg/L</span>
+                </div>
+                <p id="vancoSuggestionExplanation" class="vanco-suggestion-desc-compact" style="display: none;"></p>
               </div>
             </div>
 
-            <!-- Gaveta "Ver cálculo" (fechada por padrão) -->
-            <details id="vancoVerCalculoDetails" class="output-card vanco-ver-calculo">
-              <summary>Ver c&aacute;lculo (k, t1/2, Vd, CL, concentra&ccedil;&otilde;es e intervalos)</summary>
-              <div id="vancoVerCalculoBody" style="margin-top: 10px;"></div>
-            </details>
+            <div id="vancoLimitationsBox" class="alert-box box-attention" style="display: none; margin-top: 10px;"></div>
+            <div id="vancoAltIntervalsBox" class="alert-box box-info" style="display: none; margin-top: 8px;"></div>
+            <div id="vancoSimResultBox" class="vanco-sim-result-compact" style="display: none;"></div>
           </div>
+
+          <!-- Gráfico da Curva Concentração × Tempo em largura total -->
+          <div id="vancoChartCard" class="output-card vanco-result-card vanco-chart-compact vanco-chart-full">
+            <div id="vancoChartAreaSummary" class="vanco-area-summary" style="display: none;"></div>
+            <div class="vanco-chart-canvas-wrap">
+              <canvas id="vancoConcentrationChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Gaveta "Ver cálculo" (fechada por padrão) -->
+          <details id="vancoVerCalculoDetails" class="output-card vanco-ver-calculo">
+            <summary>Ver c&aacute;lculo (k, t1/2, Vd, CL, concentra&ccedil;&otilde;es e intervalos)</summary>
+            <div id="vancoVerCalculoBody" style="margin-top: 10px;"></div>
+          </details>
         </div>
       </div>
 
@@ -2334,21 +2317,40 @@ AUCτ = D / CL   |   AUC24 = AUCτ × 24 / τ   |   AUC/MIC = AUC24 / MIC</pre>
   </div>
 
   <dialog id="labSheetDialog" aria-labelledby="labSheetTitle">
-    <header><h2 id="labSheetTitle">Ficha HC · Exames laboratoriais</h2><button type="button" id="closeLabSheet" aria-label="Fechar ficha">Fechar</button></header>
-    <div class="sheet-fields">
-      <label>Nome<input id="sheetName" maxlength="100" autocomplete="off"></label>
-      <label>RG<input id="sheetRG" maxlength="36" autocomplete="off"></label>
-      <label>Clínica<input id="sheetClinic" maxlength="75" autocomplete="off"></label>
+    <header>
+      <h2 id="labSheetTitle">Folhão · Exames laboratoriais</h2>
+      <button type="button" id="closeLabSheet" class="btn-secondary btn-small" aria-label="Fechar ficha">Fechar</button>
+    </header>
+    <div class="sheet-fields sheet-identity-fields">
+      <label>Nome<input type="text" id="sheetName" maxlength="100" autocomplete="off" placeholder="Nome completo do paciente"></label>
+      <label>RG<input type="text" id="sheetRG" maxlength="36" autocomplete="off" placeholder="Registro HC"></label>
+      <label>Clínica<input type="text" id="sheetClinic" maxlength="75" autocomplete="off" placeholder="Ex.: Clínica Médica / UTI"></label>
     </div>
-    <h3>Coletas da folha</h3>
-    <p>Selecione até sete coletas. A ficha inclui os exames disponíveis independentemente do perfil de tela. Cálcio corresponde ao cálcio iônico.</p>
+    <details id="sheetCustomRowsPanel" class="sheet-custom-panel">
+      <summary>Linhas livres da ficha</summary>
+      <div class="sheet-custom-presets">
+        <button type="button" class="btn-secondary btn-small" data-sheet-preset="vent">+ Ventilação (PEEP / delta-P / VC / FR)</button>
+        <button type="button" class="btn-secondary btn-small" data-sheet-preset="pcr_dd">+ PCR e D-dímero (autopreenche)</button>
+        <button type="button" class="btn-secondary btn-small" data-sheet-preset="clear">Limpar rótulos</button>
+      </div>
+      <div id="sheetCustomLabelsGrid" class="sheet-fields"></div>
+    </details>
+    <div class="sheet-collections-header">
+      <h3>Coletas da folha</h3>
+      <div class="sheet-options-bar">
+        <label class="sheet-toggle"><input type="checkbox" id="sheetMultiPage"> Múltiplas páginas (7/folha)</label>
+        <button type="button" id="sheetSelectAll" class="btn-secondary btn-small" hidden>Selecionar todas</button>
+      </div>
+    </div>
+    <p class="sheet-hint">Por padrão, até 7 coletas cabem em 1 folha; ative múltiplas páginas para internações mais longas. Cálcio corresponde ao cálcio iônico.</p>
     <div id="sheetCollections"></div>
     <div class="sheet-actions">
       <button type="button" id="previewLabSheet" class="btn-primary">Gerar prévia</button>
-      <a id="downloadLabSheet" download="exames-laboratoriais-HC.pdf" hidden>Baixar PDF</a>
+      <a id="downloadLabSheet" class="btn-secondary sheet-download-link" download="exames-laboratoriais-HC.pdf" hidden>Baixar PDF</a>
+      <a id="openLabSheetTab" class="btn-secondary sheet-download-link" target="_blank" rel="noopener" hidden>Abrir / Imprimir</a>
       <span id="sheetMessage" role="status"></span>
     </div>
-    <iframe id="sheetPreview" title="Prévia da ficha HC em PDF" hidden></iframe>
+    <iframe id="sheetPreview" title="Prévia do Folhão em PDF" hidden></iframe>
   </dialog>
   <!-- Backdrop do Drawer Lateral -->
   <div id="drawerBackdrop" class="drawer-backdrop"></div>

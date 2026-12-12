@@ -168,7 +168,7 @@
       input: {
         doseMg: els.doseMg?.value || "",
         tauHours: els.tauHours?.value || "",
-        doseNumber: els.doseNumber?.value || "",
+        doseNumber: els.doseNumber?.value || "3",
         steadyStateConfirmed: true,
         infusionStart: els.infusionStart?.value || "",
         infusionEnd: els.infusionEnd?.value || "",
@@ -187,7 +187,7 @@
         c2Unit: "mg/L",
         c2Time: els.c2Time?.value || "",
         confirmSampleBeforeNextDose: true,
-        micMgL: els.micMgL?.value || "",
+        micMgL: els.micMgL?.value || "1",
         micMethod: "bmd",
         indicationScenario: "mrsa_serious",
         simulatedDoseMg: els.simDoseInput?.value || "",
@@ -248,10 +248,10 @@
     }
     if (els.theoreticalDoseBox) els.theoreticalDoseBox.textContent = "--";
     if (els.suggestedDoseBox) els.suggestedDoseBox.textContent = "--";
-    if (els.predictedBlock) els.predictedBlock.style.display = "none";
+    if (els.predictedBlock) els.predictedBlock.style.display = "";
     if (els.predictedAuc24Val) els.predictedAuc24Val.textContent = "-- mg·h/L";
     if (els.predictedAucMicVal) els.predictedAucMicVal.textContent = "--";
-    if (els.predictedPeakTroughVal) els.predictedPeakTroughVal.textContent = "--";
+    if (els.predictedPeakTroughVal) els.predictedPeakTroughVal.textContent = "Pico prev.: -- mg/L · Vale prev.: -- mg/L";
     if (els.limitationsBox) {
       els.limitationsBox.style.display = "none";
       els.limitationsBox.innerHTML = "";
@@ -369,7 +369,7 @@
         }
       }
       if (els.predictedBlock) {
-        els.predictedBlock.style.display = isKeep ? "none" : "block";
+        els.predictedBlock.style.display = "";
       }
       if (els.predictedAuc24Val) {
         els.predictedAuc24Val.textContent = `${engine.formatPtBr(pred.auc24, 0)} mg·h/L`;
@@ -862,19 +862,38 @@
     }
   }
 
+  function rebasePresetDateTime(value, baseMidnight, today) {
+    const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/);
+    if (!m || !baseMidnight) return value || "";
+    const srcMidnight = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const dayOffset = Math.round((srcMidnight - baseMidnight) / 86400000);
+    const target = new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset);
+    const yyyy = target.getFullYear();
+    const mm = String(target.getMonth() + 1).padStart(2, "0");
+    const dd = String(target.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}T${m[4]}`;
+  }
+
   function loadInputPreset(presetInput) {
     if (!presetInput) return;
     nextDoseManuallyEdited = false;
+    const today = new Date();
+    const baseMatch = String(presetInput.infusionStart || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const baseMidnight = baseMatch
+      ? new Date(Number(baseMatch[1]), Number(baseMatch[2]) - 1, Number(baseMatch[3]))
+      : null;
+    const rebase = (val) => rebasePresetDateTime(val, baseMidnight, today);
+
     if (els.doseMg) els.doseMg.value = presetInput.doseMg ?? "";
     if (els.tauHours) els.tauHours.value = presetInput.tauHours ?? "";
     if (els.doseNumber) els.doseNumber.value = presetInput.doseNumber ?? "";
-    if (els.infusionStart) els.infusionStart.value = presetInput.infusionStart || "";
-    if (els.infusionEnd) els.infusionEnd.value = presetInput.infusionEnd || "";
-    if (els.nextDosePlanned) els.nextDosePlanned.value = presetInput.nextDosePlanned || "";
+    if (els.infusionStart) els.infusionStart.value = rebase(presetInput.infusionStart);
+    if (els.infusionEnd) els.infusionEnd.value = rebase(presetInput.infusionEnd);
+    if (els.nextDosePlanned) els.nextDosePlanned.value = rebase(presetInput.nextDosePlanned);
     if (els.c1Value) els.c1Value.value = presetInput.c1Value ?? "";
-    if (els.c1Time) els.c1Time.value = presetInput.c1Time || "";
+    if (els.c1Time) els.c1Time.value = rebase(presetInput.c1Time);
     if (els.c2Value) els.c2Value.value = presetInput.c2Value ?? "";
-    if (els.c2Time) els.c2Time.value = presetInput.c2Time || "";
+    if (els.c2Time) els.c2Time.value = rebase(presetInput.c2Time);
     if (els.micMgL) els.micMgL.value = presetInput.micMgL ?? "1";
     if (els.simDoseInput) els.simDoseInput.value = "";
     if (els.simTauInput) els.simTauInput.value = presetInput.tauHours ?? "";
@@ -930,10 +949,7 @@
     const { pk, suggestion } = lastValidResult;
 
     const lines = [
-      `Vancocinemia (Método Sawchuk–Zaske, ${engine.formatPtBr(
-        pk.doseNumber,
-        0
-      )}ª dose, equilíbrio):`,
+      "Vancocinemia (Método Sawchuk–Zaske, estado de equilíbrio):",
       `- Esquema analisado: Vancomicina ${engine.formatPtBr(
         pk.doseMg,
         0

@@ -105,6 +105,29 @@
     for (const abbr of selectedAbbrs) {
       if (app.sorologiaAbbrs.has(abbr)) continue;
       if (abbr === "GasArterial" || abbr === "GasVenosa") continue;
+      if (abbr === "LeucoDiff") {
+        const order = app.leucoDiffDisplayOrder || [];
+        const core = app.leucoDiffCoreSet || new Set(["Seg", "Lin", "Eo", "Mo"]);
+        for (const diffAbbr of order) {
+          let hasNumericDiff = false;
+          for (const bucket of dateMap.values()) {
+            const entry = typeof app.getLeucoDiffEntry === "function" ? app.getLeucoDiffEntry(bucket, diffAbbr) : bucket[diffAbbr];
+            if (!entry) continue;
+            const valStr = typeof app.getLeucoDiffRawValue === "function"
+              ? app.getLeucoDiffRawValue(entry)
+              : (entry.absValue || entry.value);
+            if (extractNumericValue(valStr) === null) continue;
+            if (core.has(diffAbbr) || !app.isZeroDiffValue || !app.isZeroDiffValue(valStr)) {
+              hasNumericDiff = true;
+              break;
+            }
+          }
+          if (hasNumericDiff) {
+            numericAbbrs.add(diffAbbr);
+          }
+        }
+        continue;
+      }
 
       let hasNumeric = false;
       for (const bucket of dateMap.values()) {
@@ -189,6 +212,30 @@
               timestamp: parseCollectionTimestamp(date, time)
             };
           }
+        }
+      }
+      return null;
+    }
+
+    if (app.leucoDiffAbbrSet && app.leucoDiffAbbrSet.has(examKey)) {
+      const entry = bucket && typeof app.getLeucoDiffEntry === "function" ? app.getLeucoDiffEntry(bucket, examKey) : bucket?.[examKey];
+      if (entry) {
+        const valStr = typeof app.getLeucoDiffRawValue === "function"
+          ? app.getLeucoDiffRawValue(entry)
+          : (entry.absValue || entry.value);
+        const num = extractNumericValue(valStr);
+        if (num !== null) {
+          const [datePart = "", timePart = ""] = collectionKey.split("@@");
+          const date = bucket.__date || datePart;
+          const time = bucket.__time || timePart;
+          return {
+            num,
+            rawStr: typeof app.formatLeucoDiffValue === "function" ? app.formatLeucoDiffValue(entry) : String(entry.value),
+            date,
+            time,
+            label: app.formatDateTimeLabel(date, time),
+            timestamp: parseCollectionTimestamp(date, time)
+          };
         }
       }
       return null;

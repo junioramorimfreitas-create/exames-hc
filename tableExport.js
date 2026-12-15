@@ -29,14 +29,42 @@
     });
   }
 
-  function buildRows(selectedAbbrs) {
-    // linhas = exames selecionados (ordem do examOrder), com tratamento especial para sorologias fúngicas + gasometria
+  function hasNonZeroExtraDiff(dateMap, diffAbbr) {
+    if (!dateMap || !app.getLeucoDiffEntry) return false;
+    for (const bucket of dateMap.values()) {
+      const entry = app.getLeucoDiffEntry(bucket, diffAbbr);
+      if (!entry) continue;
+      const formatted = typeof app.formatLeucoDiffValue === "function" ? app.formatLeucoDiffValue(entry) : entry.value;
+      if (!formatted) continue;
+      const rawVal = typeof app.getLeucoDiffRawValue === "function"
+        ? app.getLeucoDiffRawValue(entry)
+        : (entry.absValue || entry.value);
+      if (!app.isZeroDiffValue || !app.isZeroDiffValue(rawVal)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function buildRows(selectedAbbrs, dateMap) {
+    // linhas = exames selecionados (ordem do examOrder), com tratamento especial para diferencial, sorologias fúngicas + gasometria
     const rows = [];
 
     // Exames “normais”
     for (const abbr of app.examOrder) {
       if (app.sorologiaAbbrs.has(abbr)) continue;
+      if (app.leucoDiffAbbrSet && app.leucoDiffAbbrSet.has(abbr)) continue;
       if (!selectedAbbrs.includes(abbr)) continue;
+      if (abbr === "LeucoDiff") {
+        const order = app.leucoDiffDisplayOrder || ["Seg", "Lin", "Eo", "Mo"];
+        const core = app.leucoDiffCoreSet || new Set(["Seg", "Lin", "Eo", "Mo"]);
+        for (const diffAbbr of order) {
+          if (core.has(diffAbbr) || hasNonZeroExtraDiff(dateMap, diffAbbr)) {
+            rows.push({ label: diffAbbr, type: "leuco_diff", abbr: diffAbbr });
+          }
+        }
+        continue;
+      }
       const label = (typeof app.getDisplayName === "function") ? app.getDisplayName(abbr) : abbr;
       rows.push({ label, type: "abbr", abbr });
     }
@@ -109,7 +137,7 @@
     const header = ["Exame", ...cols.map(c => c.key)];
 
     // rows
-    const rows = buildRows(selectedAbbrs);
+    const rows = buildRows(selectedAbbrs, dateMap);
 
     const aoa = [header];
 
@@ -151,6 +179,9 @@
             }
             cell = val;
           }
+        } else if (r.type === "leuco_diff") {
+          const entry = typeof app.getLeucoDiffEntry === "function" ? app.getLeucoDiffEntry(bucket, r.abbr) : bucket[r.abbr];
+          cell = (entry && typeof app.formatLeucoDiffValue === "function") ? app.formatLeucoDiffValue(entry) : "";
         } else if (r.type === "soro") {
           cell = sorologiaCellText(bucket, selectedAbbrs, r.group);
         } else if (r.type === "gaso") {
@@ -234,6 +265,7 @@
 
   // Expor updateTable para permitir sincronização reativa pelo script.js
   app.updateTable = updateTable;
+  app.buildTableAOA = buildAOA;
 
   btnExportExcel?.addEventListener("click", () => {
     updateTable();

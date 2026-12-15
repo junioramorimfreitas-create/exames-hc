@@ -84,6 +84,22 @@ const examDefinitions = [
   { match: "HEMOGLOBINA", abbr: "Hb", category: "Hemograma" },
   { match: "HEMATOCRITO", abbr: "Ht", category: "Hemograma" },
   { match: "LEUCOCITOS", abbr: "Leuco", category: "Hemograma" },
+  { match: "NEUTROFILOS SEGMENTADOS", abbr: "Seg", category: "Hemograma", onlyBlood: true },
+  { match: "SEGMENTADOS", abbr: "Seg", category: "Hemograma", onlyBlood: true },
+  { match: "NEUTROFILOS BASTONETES", abbr: "Bast", category: "Hemograma", onlyBlood: true },
+  { match: "BASTONETES", abbr: "Bast", category: "Hemograma", onlyBlood: true },
+  { match: "NEUTROFILOS", abbr: "Neut", category: "Hemograma", onlyBlood: true },
+  { match: "LINFOCITOS ATIPICOS", abbr: "LinfAtip", category: "Hemograma", onlyBlood: true },
+  { match: "LINFOCITOS REATIVOS", abbr: "LinfAtip", category: "Hemograma", onlyBlood: true },
+  { match: "LINFOCITOS", abbr: "Lin", category: "Hemograma", onlyBlood: true, excludePattern: /\bLINFOCITOS?\s+(?:T|B|NK|ATIPICOS?|REATIVOS?)\b|\bCD(?:3|4|8|19|45|56)\b/ },
+  { match: "EOSINOFILOS", abbr: "Eo", category: "Hemograma", onlyBlood: true },
+  { match: "MONOCITOS", abbr: "Mo", category: "Hemograma", onlyBlood: true },
+  { match: "BASOFILOS", abbr: "Baso", category: "Hemograma", onlyBlood: true },
+  { match: "METAMIELOCITOS", abbr: "Meta", category: "Hemograma", onlyBlood: true },
+  { match: "PROMIELOCITOS", abbr: "Promielo", category: "Hemograma", onlyBlood: true },
+  { match: "MIELOCITOS", abbr: "Mielo", category: "Hemograma", onlyBlood: true },
+  { match: "BLASTOS", abbr: "Blastos", category: "Hemograma", onlyBlood: true, excludePattern: /\b(?:PRO)?(?:ERITRO|NORMO)BLASTOS?\b/ },
+  { match: "PLASMOCITOS", abbr: "Plasm", category: "Hemograma", onlyBlood: true },
   { match: "PLAQUETAS", abbr: "Plaq", category: "Hemograma" },
 
   // Marcadores inflamatórios
@@ -298,7 +314,7 @@ const examDefinitions = [
 ];
 
 const examOrder = [
-  "Hb", "Ht", "Leuco", "Plaq",
+  "Hb", "Ht", "Leuco", "LeucoDiff", "Plaq",
   "PCR", "VHS",
   "Cr", "Ur", "Na", "K", "CaT", "CaIon", "Mg", "P", "Cl", "AcUrico", "RelAlb/Cr",
   "ALT", "AST", "FA", "GGT", "BT", "BD", "BI",
@@ -462,6 +478,8 @@ function findExamDefinition(examName) {
     if (ok && def.onlyLiquor && !isLiquor) ok = false;
     if (ok && def.internal === true && !isLiquor) ok = false;
     if (ok && def.category === "Virologia" && isLiquor) ok = false;
+    if (ok && def.onlyBlood && (isLiquor || isU1 || isPleural || isAscitic || isSynovial || isPericardial || isUrine)) ok = false;
+    if (ok && def.excludePattern && def.excludePattern.test(norm)) ok = false;
     if (ok && def.onlyU1 && !isU1) ok = false;
     if (ok && def.onlyPleural     && !isPleural)     ok = false;
     if (ok && def.onlyAscitic     && !isAscitic)     ok = false;
@@ -590,6 +608,124 @@ function extractCd4Cd8Absolute(rawLine, parts) {
   }
 
   return null;
+}
+
+const leucoDiffCoreSet = new Set(["Seg", "Lin", "Eo", "Mo"]);
+const leucoDiffDisplayOrder = [
+  "Blastos", "Promielo", "Mielo", "Meta", "Bast",
+  "Seg", "Lin", "LinfAtip", "Eo", "Mo", "Baso", "Plasm"
+];
+const leucoDiffAbbrSet = new Set([...leucoDiffDisplayOrder, "Neut"]);
+
+function stripLeucoDiffQualifiers(rawText) {
+  let text = String(rawText || "").trim();
+  let qualifierHint = "";
+  const leadingQualifier = /^(?:\((%|REL(?:ATIVO)?|ABS(?:OLUTO)?)\)|(?:TOTAIS|RELATIVOS?|ABSOLUTOS?|%))\b[\s:=]*/i;
+
+  for (let i = 0; i < 3; i++) {
+    const m = text.match(/^(?:\(\s*(%|REL(?:ATIVO)?|ABS(?:OLUTO)?)\s*\)|(?:TOTAIS|RELATIVOS?|ABSOLUTOS?)\b|%)\s*[:=]?\s*/i);
+    if (!m) break;
+    const tok = normalize(m[1] || m[0]);
+    if (tok.includes("%") || tok.includes("REL")) qualifierHint = qualifierHint || "percent";
+    else if (tok.includes("ABS")) qualifierHint = qualifierHint || "abs";
+    text = text.slice(m[0].length).trim();
+  }
+  void leadingQualifier;
+  return { text: text.replace(/^[:=\s]+/, "").trim(), qualifierHint };
+}
+
+function extractLeucoDiffValues(remainderClean, qualifierHint = "") {
+  const rawCols = String(remainderClean || "")
+    .split(/\s{2,}|\t+/)
+    .map(c => c.trim())
+    .filter(Boolean);
+
+  const nonRangeCols = [];
+  for (const col of rawCols) {
+    const normCol = normalize(col);
+    if (/^(?:VR|REF|REFERENCIA|NORMAL|ADULTOS|HOMENS|MULHERES|ATE)\b/.test(normCol)) continue;
+    if (/^\s*[<>*]?\s*\d[\d.,]*\s*(?:-|–|\ba\b|\bat[eé]\b)\s*\d/i.test(col)) {
+      continue;
+    }
+    let cleanCol = col
+      .replace(/\s+(?:VR|REF|REFERENCIA|NORMAL|ADULTOS|HOMENS|MULHERES)\b.*$/i, "")
+      .replace(/\s+\d[\d.,]*\s*(?:-|–|\ba\b|\bat[eé]\b)\s*\d.*$/i, "")
+      .replace(/\s+at[eé]\s+\d.*$/i, "")
+      .trim();
+    if (cleanCol && !isRangeToken(cleanCol)) {
+      nonRangeCols.push(cleanCol);
+    }
+  }
+
+  if (!nonRangeCols.length) return null;
+
+  let percentValue = "";
+  let absValue = "";
+  let absUnit = "";
+  let firstValuePart = "";
+
+  const absUnitRegex = /([<>]?\s*[+-]?\s*\d[\d.,]*)\s*((?:mil|c[eé]l(?:ulas?)?|[x×]?\s*10\s*\^?\s*\d+|K)?\s*\/\s*(?:mm[³3]|u?l|µl))/i;
+  const pctRegex = /([<>]?\s*[+-]?\s*\d[\d.,]*)\s*%/;
+
+  for (const col of nonRangeCols) {
+    const mPct = col.match(pctRegex);
+    if (mPct && !percentValue) {
+      percentValue = mPct[1].replace(/\s+/g, " ").trim();
+    }
+    const mAbs = col.match(absUnitRegex);
+    if (mAbs && !absValue) {
+      absValue = mAbs[1].replace(/\s+/g, " ").trim();
+      absUnit = mAbs[2].replace(/\s+/g, "").trim();
+    }
+    if (!mAbs && mPct && !absValue) {
+      const mBareAfterPct = col.match(/\d[\d.,]*\s*%\s+([<>]?\s*[+-]?\s*\d[\d.,]*)(?!\s*[-–%])/);
+      if (mBareAfterPct) {
+        absValue = mBareAfterPct[1].replace(/\s+/g, " ").trim();
+      } else {
+        const mBareBeforePct = col.match(/^([<>]?\s*[+-]?\s*\d[\d.,]*)\s+\d[\d.,]*\s*%/);
+        if (mBareBeforePct) {
+          absValue = mBareBeforePct[1].replace(/\s+/g, " ").trim();
+        }
+      }
+    }
+  }
+
+  // Trata colunas apenas numéricas (sem % e sem unidade explícita)
+  for (const col of nonRangeCols) {
+    if (pctRegex.test(col) || absUnitRegex.test(col)) continue;
+    const mNum = col.match(/^([<>]?\s*[+-]?\s*\d[\d.,]*)$/);
+    if (!mNum) continue;
+    const numStr = mNum[1].replace(/\s+/g, " ").trim();
+    if (percentValue && !absValue) {
+      absValue = numStr;
+    } else if (!percentValue && qualifierHint === "percent") {
+      percentValue = numStr;
+    } else if (!absValue && qualifierHint === "abs") {
+      absValue = numStr;
+    }
+  }
+
+  // Preserva a primeira leitura da linha em ex.value/ex.unit para compatibilidade com Folhão (labSheet.js)
+  const firstCol = nonRangeCols[0];
+  const mFirstPct = firstCol.match(/^([<>]?\s*[+-]?\s*\d[\d.,]*\s*%)/);
+  const mFirstAbs = firstCol.match(new RegExp("^" + absUnitRegex.source, "i"));
+  if (mFirstPct && mFirstAbs && (mFirstAbs[0].length < mFirstPct[0].length)) {
+    firstValuePart = mFirstAbs[0].trim();
+  } else if (mFirstPct) {
+    firstValuePart = mFirstPct[1].trim();
+  } else if (mFirstAbs) {
+    firstValuePart = mFirstAbs[0].trim();
+  } else {
+    const mGeneric = firstCol.match(/^([<>*]?\s*[+-]?\s*[\d.,]+(?:\s*(?:[x×]\s*10\s*\^?\s*[+-]?\d+|e[+-]\d+))?\s*[^\d\s]*)/i);
+    firstValuePart = mGeneric ? mGeneric[1].trim() : firstCol;
+  }
+
+  return {
+    firstValuePart,
+    percentValue,
+    absValue,
+    absUnit
+  };
 }
 
 // ---------- PARSER DOS EXAMES ----------
@@ -835,6 +971,8 @@ function parseExams(rawText) {
       if (def.onlyLiquor     && !isLiquor)     continue;
       if (def.internal === true && !isLiquor)  continue;
       if (def.category === "Virologia" && isLiquor) continue;
+      if (def.onlyBlood && (isLiquor || isU1 || isPleural || isAscitic || isSynovial || isPericardial || isUrine)) continue;
+      if (def.excludePattern && def.excludePattern.test(normLine)) continue;
       if (def.onlyU1         && !isU1)         continue;
       if (def.onlyPleural    && !isPleural)    continue;
       if (def.onlyAscitic    && !isAscitic)    continue;
@@ -866,6 +1004,7 @@ function parseExams(rawText) {
       }
     }
 
+    let diffMeta = null;
     if (bestMatchDef && bestMatchDef.abbr !== "CD4" && bestMatchDef.abbr !== "CD8") {
       const bestMatchNorm = normalize(bestMatchDef.match);
       const matchPos = normLine.indexOf(bestMatchNorm);
@@ -876,14 +1015,28 @@ function parseExams(rawText) {
           const splitIndex = matchPos + bestMatchNorm.length;
           const namePart = line.slice(0, splitIndex).trim();
           const remainderRaw = line.slice(splitIndex).trim();
-          
+
+          const isLeucoDiff = leucoDiffAbbrSet.has(bestMatchDef.abbr);
           let remainderClean = remainderRaw.replace(/^[::=\s]+/, "").trim();
+          let qualifierHint = "";
+          if (isLeucoDiff) {
+            const stripped = stripLeucoDiffQualifiers(remainderRaw);
+            remainderClean = stripped.text;
+            qualifierHint = stripped.qualifierHint;
+          }
+
           if (remainderClean) {
             const normRemainderClean = normalize(remainderClean);
             const startsWithVal = /^[<>*]?\s*\d/.test(remainderClean);
             const isQualitative = /^(REAGENTE|NAO\s+REAGENTE|NEGATIVO|POSITIVO|INDETERMINADO|NORMAL|DETECTADO|NAO\s+DETECTADO|INDETECTAVEL|NAO\s+DETECTAVEL|ABAIXO\s+DO\s+LIMITE|INFERIOR\s+AO\s+LIMITE|ACIMA\s+DO\s+LIMITE|SUPERIOR\s+AO\s+LIMITE|MENOR\s+QUE|MAIOR\s+QUE|NEG|POS|NR|AUSENCIA|AUSENTE|AUSENTES|NAO\s+FORAM|PARCIAL)\b/.test(normRemainderClean);
-            
-            if (startsWithVal || isQualitative) {
+
+            if (isLeucoDiff && startsWithVal) {
+              const extracted = extractLeucoDiffValues(remainderClean, qualifierHint);
+              if (extracted && extracted.firstValuePart) {
+                diffMeta = extracted;
+                parts = [namePart, extracted.firstValuePart];
+              }
+            } else if (startsWithVal || isQualitative) {
               let valuePart = remainderClean;
               const doubleSpaceIndex = remainderClean.search(/\s{2,}|\t+/);
               if (doubleSpaceIndex !== -1) {
@@ -956,12 +1109,21 @@ function parseExams(rawText) {
       normName = normalize(name);
     }
 
+    if (!diffMeta) {
+      const fallbackDef = findExamDefinition({ name, section: currentSection });
+      if (fallbackDef && leucoDiffAbbrSet.has(fallbackDef.abbr)) {
+        const normRawName = normalize(name);
+        const hint = /(%|RELATIVO)/.test(normRawName) ? "percent" : (/ABSOLUTO/.test(normRawName) ? "abs" : "");
+        diffMeta = extractLeucoDiffValues(parts.slice(1).join("  "), hint);
+      }
+    }
+
     // Quantitativos ou Qualitativos
     let parsedAsQuant = false;
     if (/\d/.test(valueUnit)) {
       const m = valueUnit.match(/^([<>*]?\s*[+-]?\s*[\d.,]+(?:\s*(?:[x×]\s*10\s*\^?\s*[+-]?\d+|e[+-]\d+))?)\s*(.*)$/i);
       if (m) {
-        exams.push({
+        const examObj = {
           date: currentDate || "",
           time: currentTime || "",
           section: currentSection || "",
@@ -969,7 +1131,13 @@ function parseExams(rawText) {
           value: m[1].trim().replace(/([+-])\s+/g, "$1"),
           unit: m[2].trim(),
           normName: normName
-        });
+        };
+        if (diffMeta) {
+          if (diffMeta.percentValue) examObj.percentValue = diffMeta.percentValue;
+          if (diffMeta.absValue) examObj.absValue = diffMeta.absValue;
+          if (diffMeta.absUnit) examObj.absUnit = diffMeta.absUnit;
+        }
+        exams.push(examObj);
         parsedAsQuant = true;
       }
     }
@@ -1325,6 +1493,58 @@ function formatPercent(val) {
   return s + "%";
 }
 
+function isZeroDiffValue(valStr) {
+  if (valStr == null) return false;
+  const cleaned = String(valStr).replace(/%/g, "").trim().replace(",", ".");
+  if (!/^[+-]?\d+(?:\.\d+)?$/.test(cleaned)) return false;
+  return parseFloat(cleaned) === 0;
+}
+
+function getLeucoDiffRawValue(entry) {
+  if (!entry) return "";
+  if (entry.absValue) return entry.absValue;
+  if (entry.value && !(entry.unit && /%/.test(entry.unit))) return entry.value;
+  return entry.percentValue || entry.value || "";
+}
+
+function formatLeucoDiffValue(entry) {
+  if (!entry) return "";
+  if (entry.absValue) return entry.absValue;
+  if (entry.value && !(entry.unit && /%/.test(entry.unit))) return entry.value;
+  if (entry.percentValue) return formatPercent(entry.percentValue);
+  if (entry.unit && /%/.test(entry.unit)) return formatPercent(entry.value);
+  return "";
+}
+
+function getLeucoDiffEntry(bucket, abbr) {
+  if (!bucket) return null;
+  if (abbr === "Seg") return bucket.Seg || bucket.Neut || null;
+  return bucket[abbr] || null;
+}
+
+function buildLeucoDiffParts(bucket) {
+  const parts = [];
+  for (const abbr of leucoDiffDisplayOrder) {
+    const entry = getLeucoDiffEntry(bucket, abbr);
+    if (!entry) continue;
+    const formatted = formatLeucoDiffValue(entry);
+    if (!formatted) continue;
+    if (!leucoDiffCoreSet.has(abbr) && isZeroDiffValue(getLeucoDiffRawValue(entry))) continue;
+    parts.push(`${abbr} ${formatted}`);
+  }
+  return parts;
+}
+
+function formatLeucoWithDifferential(bucket, selectedAbbrs) {
+  if (!bucket || !bucket.Leuco) return "";
+  const base = `Leuco ${bucket.Leuco.value}`;
+  if (Array.isArray(selectedAbbrs) && selectedAbbrs.includes("LeucoDiff")) {
+    const diffParts = buildLeucoDiffParts(bucket);
+    if (diffParts.length) return `${base} (${diffParts.join(" / ")})`;
+  }
+  return base;
+}
+
 function buildUrina1Text(bucket, selectedAbbrs) {
   const hasU1Data = Object.keys(bucket).some(key => u1AbbrSet.has(key));
   if (!hasU1Data) return "";
@@ -1432,7 +1652,8 @@ function buildDateMap(exams, selectedAbbrs) {
     const def = findExamDefinition(ex);
     if (!def) continue;
     const isRequiredInternal = (def.internal && selectedAbbrs && selectedAbbrs.includes("LMN")) ||
-      ((def.abbr === "Pleural_Linf" || def.abbr === "Pleural_Mono") && selectedAbbrs && selectedAbbrs.includes("Pleural_LMN"));
+      ((def.abbr === "Pleural_Linf" || def.abbr === "Pleural_Mono") && selectedAbbrs && selectedAbbrs.includes("Pleural_LMN")) ||
+      (leucoDiffAbbrSet.has(def.abbr) && selectedAbbrs && selectedAbbrs.includes("LeucoDiff"));
     if (selectedAbbrs && !selectedAbbrs.includes(def.abbr) && !isRequiredInternal) continue;
 
     const collectionKey = makeCollectionKey(ex.date || "-", ex.time || "");
@@ -1490,6 +1711,32 @@ function buildDateMap(exams, selectedAbbrs) {
         entry.value = `${entry.logVal} log`;
       } else {
         entry.value = entry.qualVal;
+      }
+      continue;
+    }
+
+    if (leucoDiffAbbrSet.has(def.abbr)) {
+      const hasExplicitUnit = !!(ex.unit && !/%/.test(ex.unit));
+      const incPct = ex.percentValue || (/%/.test(ex.unit || "") ? ex.value : "");
+      const incAbs = ex.absValue || (hasExplicitUnit ? ex.value : "");
+      const incAbsUnit = ex.absUnit || (hasExplicitUnit ? ex.unit : "");
+      if (!bucket[def.abbr]) {
+        bucket[def.abbr] = {
+          value: ex.value,
+          unit: ex.unit || "",
+          category: def.category,
+          fromGaso: false,
+          percentValue: incPct,
+          absValue: incAbs,
+          absUnit: incAbsUnit
+        };
+      } else {
+        const existing = bucket[def.abbr];
+        if (incPct && !existing.percentValue) existing.percentValue = incPct;
+        if (incAbs && !existing.absValue) {
+          existing.absValue = incAbs;
+          existing.absUnit = incAbsUnit || existing.absUnit;
+        }
       }
       continue;
     }
@@ -1556,7 +1803,23 @@ function generateLinesPerDate(exams, selectedAbbrs, gasoMap) {
       if (asciticAbbrSet.has(abbr)) continue;
       if (synovialAbbrSet.has(abbr)) continue;
       if (pericardialAbbrSet.has(abbr)) continue;
+      if (leucoDiffAbbrSet.has(abbr)) continue;
       if (!selectedAbbrs.includes(abbr)) continue;
+      if (abbr === "Leuco") {
+        if (bucket.Leuco) {
+          parts.push(formatLeucoWithDifferential(bucket, selectedAbbrs));
+        }
+        continue;
+      }
+      if (abbr === "LeucoDiff") {
+        if (!selectedAbbrs.includes("Leuco") || !bucket.Leuco) {
+          const diffParts = buildLeucoDiffParts(bucket);
+          if (diffParts.length) {
+            parts.push(`Dif. Leuco: ${diffParts.join(" / ")}`);
+          }
+        }
+        continue;
+      }
       if (bucket[abbr]) {
         let val = bucket[abbr].value;
         if (bucket[abbr].category === "Sorologias") {
@@ -1619,7 +1882,26 @@ function generateTextByCategories(exams, selectedAbbrs, gasoMap) {
       if (asciticAbbrSet.has(abbr)) continue;
       if (synovialAbbrSet.has(abbr)) continue;
       if (pericardialAbbrSet.has(abbr)) continue;
+      if (leucoDiffAbbrSet.has(abbr)) continue;
       if (!selectedAbbrs.includes(abbr)) continue;
+      if (abbr === "Leuco") {
+        const entry = bucket[abbr];
+        if (!entry) continue;
+        const cat = entry.category;
+        if (!categoryLines[cat]) categoryLines[cat] = [];
+        categoryLines[cat].push(formatLeucoWithDifferential(bucket, selectedAbbrs));
+        continue;
+      }
+      if (abbr === "LeucoDiff") {
+        if (!selectedAbbrs.includes("Leuco") || !bucket.Leuco) {
+          const diffParts = buildLeucoDiffParts(bucket);
+          if (diffParts.length) {
+            if (!categoryLines["Hemograma"]) categoryLines["Hemograma"] = [];
+            categoryLines["Hemograma"].push(`Dif. Leuco: ${diffParts.join(" / ")}`);
+          }
+        }
+        continue;
+      }
       const entry = bucket[abbr];
       if (!entry) continue;
       const cat = entry.category;
@@ -2102,7 +2384,16 @@ Object.assign(window.__EXAMES_APP__, {
   formatSorologiaValue,
   formatU1Value,
   applyExamPreset,
-  autoGenerate
+  autoGenerate,
+  leucoDiffCoreSet,
+  leucoDiffDisplayOrder,
+  leucoDiffAbbrSet,
+  getLeucoDiffEntry,
+  getLeucoDiffRawValue,
+  formatLeucoDiffValue,
+  isZeroDiffValue,
+  buildLeucoDiffParts,
+  formatLeucoWithDifferential
 });
 
 // ---------- Alternância de Tema (Light/Dark Mode) ----------

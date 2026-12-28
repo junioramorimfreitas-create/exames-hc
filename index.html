@@ -12,59 +12,31 @@
   <link rel="stylesheet" href="style.css" />
   <style>
     @media screen {
-      body:has(#examsSection.active) {
-        --trend-height: min(40dvh, 440px);
-        padding-bottom: calc(var(--trend-height) + 20px);
-      }
-      body:has(#examsSection.active):not(:has(#chartContainer canvas)) {
-        --trend-height: min(25dvh, 110px);
-      }
-      body:has(#examsSection.active) .app-sidebar {
-        max-height: calc(100dvh - var(--trend-height) - 48px);
-      }
+      .exam-workspace { align-items: stretch; }
       #examTrend {
-        position: fixed;
-        inset: auto 0 0;
-        z-index: 60;
         box-sizing: border-box;
-        height: var(--trend-height);
-        background: var(--bg-card);
-        border-top: 1px solid var(--border-color);
-        box-shadow: 0 -4px 18px #0001;
-        padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr);
-        gap: 6px 14px;
+        width: 100%;
+        margin-top: clamp(12px, 1.8vw, 28px);
+        padding: clamp(12px, 1.5vw, 22px);
       }
-      #trendTitle { margin: 0; align-self: center; font-size: 1rem; }
-      #examTrend .actions {
-        margin: 0 !important;
-        overflow-x: auto;
-        flex-wrap: nowrap !important;
+      #trendTitle { margin: 0 0 12px; font-size: 1.1rem; }
+      #examTrend .chart-controls-toolbar,
+      #examTrend .chart-control-group {
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
       }
-      #examTrend :is(.chart-controls-toolbar, .chart-control-group, .segmented, .chart-quick-pairs) {
-        flex-wrap: nowrap;
-        flex: none;
-        max-width: none;
-        white-space: nowrap;
-        width: auto;
-      }
+      #examTrend .chart-selector { max-width: 100%; min-width: 0; }
       #examTrend #chartContainer {
-        grid-column: 1 / -1;
         position: relative;
-        min-height: 0;
         margin: 0;
         padding: 0;
-        overflow: auto;
         border: none;
         box-shadow: none;
       }
+      #examTrend canvas { max-width: 100%; }
+      #chartContainer:has(canvas) { height: clamp(240px, 34dvh, 380px); }
       #examTrend .culture-empty-state { padding: 8px; }
-      @media (max-width: 760px) {
-        #examTrend { padding-inline: 6px; column-gap: 8px; }
-        #trendTitle { font-size: .85rem; }
-      }
     }
   </style>
 </head>
@@ -279,7 +251,7 @@
           <span id="status" role="status" class="status-text"></span>
         </section>
       </div>
-      <section id="examTrend" class="exam-view" aria-labelledby="trendTitle">
+      <section id="examTrend" class="exam-view exam-card" aria-labelledby="trendTitle">
         <h3 id="trendTitle">Tendência</h3>
       <div class="actions" style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
         <div id="chartSelectorContainer" class="chart-controls-toolbar" style="display: none;">

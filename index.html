@@ -10,6 +10,63 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+  <style>
+    @media screen {
+      body:has(#examsSection.active) {
+        --trend-height: min(40dvh, 440px);
+        padding-bottom: calc(var(--trend-height) + 20px);
+      }
+      body:has(#examsSection.active):not(:has(#chartContainer canvas)) {
+        --trend-height: min(25dvh, 110px);
+      }
+      body:has(#examsSection.active) .app-sidebar {
+        max-height: calc(100dvh - var(--trend-height) - 48px);
+      }
+      #examTrend {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 60;
+        box-sizing: border-box;
+        height: var(--trend-height);
+        background: var(--bg-card);
+        border-top: 1px solid var(--border-color);
+        box-shadow: 0 -4px 18px #0001;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 6px 14px;
+      }
+      #trendTitle { margin: 0; align-self: center; font-size: 1rem; }
+      #examTrend .actions {
+        margin: 0 !important;
+        overflow-x: auto;
+        flex-wrap: nowrap !important;
+      }
+      #examTrend :is(.chart-controls-toolbar, .chart-control-group, .segmented, .chart-quick-pairs) {
+        flex-wrap: nowrap;
+        flex: none;
+        max-width: none;
+        white-space: nowrap;
+        width: auto;
+      }
+      #examTrend #chartContainer {
+        grid-column: 1 / -1;
+        position: relative;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        overflow: auto;
+        border: none;
+        box-shadow: none;
+      }
+      #examTrend .culture-empty-state { padding: 8px; }
+      @media (max-width: 760px) {
+        #examTrend { padding-inline: 6px; column-gap: 8px; }
+        #trendTitle { font-size: .85rem; }
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -158,7 +215,6 @@
           <div class="exam-tabs" role="tablist" aria-label="Visualização do resultado">
             <button type="button" role="tab" id="examSummaryTab" aria-controls="examSummary" aria-selected="true" tabindex="0">Resumo</button>
             <button type="button" role="tab" id="examsTablePanelTab" aria-controls="examsTablePanel" aria-selected="false" tabindex="-1">Tabela</button>
-            <button type="button" role="tab" id="examTrendTab" aria-controls="examTrend" aria-selected="false" tabindex="-1">Tendência</button>
           </div>
           <div id="examSummary" class="exam-view" role="tabpanel" aria-labelledby="examSummaryTab">
             <div class="exam-view-toolbar">
@@ -220,7 +276,11 @@
             <div class="exam-view-toolbar"><h3>Coletas por data</h3><div class="exam-output-actions"><button type="button" class="btn-primary btn-small" id="openLabSheet">Exportar Folhão</button><button type="button" class="btn-secondary btn-small" id="btnExportExcel" disabled>Exportar Excel</button></div></div>
             <div id="tableContainer" style="display: block;"></div>
           </div>
-          <div id="examTrend" class="exam-view" role="tabpanel" aria-labelledby="examTrendTab" hidden>
+          <span id="status" role="status" class="status-text"></span>
+        </section>
+      </div>
+      <section id="examTrend" class="exam-view" aria-labelledby="trendTitle">
+        <h3 id="trendTitle">Tendência</h3>
       <div class="actions" style="margin-bottom: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
         <div id="chartSelectorContainer" class="chart-controls-toolbar" style="display: none;">
           <div class="chart-control-group">
@@ -269,10 +329,7 @@
       <div id="chartContainer" style="display: block;">
         <div class="culture-empty-state">Cole um laudo para visualizar a tendência.</div>
       </div>
-    </div>
-          <span id="status" role="status" class="status-text"></span>
-        </section>
-      </div>
+      </section>
         <!-- Seleção de exames (Drawer Lateral) -->
         <div class="row" id="examFilterDrawer" style="display: none;">
           <div class="drawer-header">

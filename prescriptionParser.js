@@ -332,6 +332,7 @@
         { test: /\bmultivitaminas\b|\bpolivitaminico\b/i, name: "Multivitaminas" },
         { test: /\bmicroelementos\b|\boligoelementos\b/i, name: "Microelementos" },
         // Eletrólitos e Reposições
+        { test: /^(?:cloreto de sodio|nacl)\b[^%]*\bcapsulas?\b/i, name: "NaCl" },
         { test: /cloreto de sodio 20%/i, name: "NaCl 20%" },
         { test: /cloreto de sodio 0[,.]9%/i, name: "SF 0,9%" },
         { test: /glicose 50%/i, name: "Glicose 50%" },
@@ -381,7 +382,11 @@
         { test: /oleo mineral/i, name: "Óleo mineral" },
         { test: /\bpicossulfato\b/i, name: "Picossulfato de sódio" },
         { test: /\b(polietilenoglicol|macrogol|peg)\b/i, name: "PEG" },
-        { test: /glicerina.*retal|clister/i, name: "Glicerina 12%" },
+        { test: /\bglicerina\b.*\b(?:retal|ret|vr)\b|\bclister\b/i, name: txt => {
+          const name = /\bglicerina\b/i.test(txt) ? "Glicerina" : "Clister";
+          const concentration = txt.match(/(\d+(?:[.,]\d+)?)\s*%/);
+          return concentration ? name + " " + concentration[1].replace(".", ",") + "%" : name;
+        } },
         { test: /\bsimeticona\b/i, name: "Simeticona" },
         { test: /\bloperamida\b/i, name: "Loperamida" },
         // Procinéticos / Antieméticos
@@ -884,6 +889,14 @@
         if (drops) dose = drops[1] + (drops[1] === "1" ? " gota" : " gotas");
       }
       if (isDiet && /^dieta\b/.test(cleanHeader)) {
+        if (/\bsuspens[ao]\b/i.test(cleanHeader)) continue;
+        if (/^dieta enteral\b/.test(cleanHeader)) {
+          const fibers = cleanIdentity.match(/\b(com|sem) fibras?\b/);
+          const rate = cleanIdentity.match(/(\d+(?:[.,]\d+)?)\s*(?:mililitros?|ml)\s*\/\s*(?:hr|hora|h)\b/);
+          if (fibers) drugName += " " + fibers[1] + " fibras";
+          if (rate) drugName += " " + rate[1].replace(/[.,]0+$/, "").replace(".", ",") + "ml/h";
+          if (route) drugName += " " + route;
+        }
         const description = drugIdentityLines.split(/\[|obs\.?:/i)[0].trim();
         const restrictions = item.lines.filter(l => /^obs\.?:\s*(?:sem\b|restri|hipo|isenta)/i.test(l))
           .map(l => l.replace(/^obs\.?:\s*/i, "").toLowerCase());
@@ -1069,9 +1082,8 @@
             abdRegular.push(it);
           }
         }
-        // Se houver múltiplas dietas no mesmo dia (ex: troca de dieta), manter a última prescrita
-        const activeDiets = diets.length > 1 ? [diets[diets.length - 1]] : diets;
-        sortedItems = [...activeDiets, ...aes, ...abdRegular, ...abdAsNeeded];
+        // Suspensões e duplicatas já foram filtradas. A ordem não indica substituição.
+        sortedItems = [...diets, ...aes, ...abdRegular, ...abdAsNeeded];
       } else {
         const continuous = [];
         const regular = [];

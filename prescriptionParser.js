@@ -1017,10 +1017,6 @@
       if (isACM && /^Amicacina$/i.test(drugName) && /justificativa:\s*(?:\d+\s*mg\s*)?(?:ev|iv)?\s*pos[- ](?:hemodialise|hd)\b/.test(cleanMain)) {
         formattedText += " pós-HD";
       }
-      if (/^Levofloxacino$/i.test(drugName) && /48\s*(?:horas|h\b)/.test(cleanMain) &&
-          /segunda.*quarta.*sexta/.test(cleanMain)) {
-        formattedText += " (conferir frequência: 48/48h e seg/qua/sex)";
-      }
 
       if (matchedSystem && formattedText) {
         parsed.push({

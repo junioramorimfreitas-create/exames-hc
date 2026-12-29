@@ -312,6 +312,8 @@
     {
       system: "renal",
       patterns: [
+        { test: /\b(?:colecalciferol|vitamina d\s*3)\b/i, name: "Colecalciferol" },
+        { test: /\bvitamina d\b/i, name: "Vitamina D" },
         // Diálise
         { test: /\b(cvvhd|hemodialise continua)\b/i, name: "CVVHD", isCustom: true },
         { test: /\bsled\b/i, name: "SLED", isCustom: true },
@@ -740,7 +742,21 @@
       const route = extractRoute(mainLines) || extractRoute(fullText);
 
       // Extrair frequência da linha principal da medicação
-      const freq = extractFrequency(cleanMain, isSN, isACM);
+      let freq = extractFrequency(cleanMain, isSN, isACM);
+      if (/\bplaquetas\b/.test(cleanHeader)) {
+        // "1 VEZ*" no MV é uma administração, sem recorrência implícita.
+        if (/\b1 vez\s*(?:ao dia|por dia|\/dia|diaria)\b/.test(cleanIdentity)) freq = "1x/dia";
+        else if (/\bdose unica\b|\b1 vez\b\s*\*?(?=\s+(?:iv|ev|intravenosa)\b|\s*\[|$)/.test(cleanIdentity)) freq = "dose única";
+        else if (/\b1 vez\b/.test(cleanIdentity)) freq = "ver frequência na prescrição";
+      }
+      const vitaminD = /\b(?:vitamina d(?:\s*3)?|colecalciferol)\b/.test(cleanHeader);
+      if (vitaminD && !freq) {
+        const obs = cleanMain.match(/\bobs\.?\s*:\s*(?:as |aos )?(segundas|tercas|quartas|quintas|sextas|sabados|domingos)(?:-feiras)?[. ]*$/);
+        if (obs) {
+          const day = obs[1].replace("tercas", "terças").replace("sabados", "sábados");
+          freq = (/^(sábados|domingos)$/.test(day) ? "aos " : "às ") + day;
+        } else if (/ver (?:oral )?observa/.test(cleanMain)) freq = "ver observação";
+      }
 
       // Extrair dose e unidade da linha principal (focando na coluna de dose prescrita em MAIÚSCULAS do MV e ignorando taxas /Hr)
       let dose = "";
@@ -857,10 +873,26 @@
       }
 
       // Se ainda não encontrou e for dieta
-      if (!matchedSystem && /dieta/i.test(cleanIdentity)) {
+      if (!matchedSystem && /^dieta\b/i.test(cleanHeader)) {
         matchedSystem = "abd";
         isDiet = true;
-        drugName = "Dieta enteral";
+        drugName = "Dieta";
+      }
+
+      if (vitaminD) {
+        const drops = drugIdentityLines.match(/\b(\d+(?:[,.]\d+)?)\s+gotas?\b/i);
+        if (drops) dose = drops[1] + (drops[1] === "1" ? " gota" : " gotas");
+      }
+      if (isDiet && /^dieta\b/.test(cleanHeader)) {
+        const description = drugIdentityLines.split(/\[|obs\.?:/i)[0].trim();
+        const restrictions = item.lines.filter(l => /^obs\.?:\s*(?:sem\b|restri|hipo|isenta)/i.test(l))
+          .map(l => l.replace(/^obs\.?:\s*/i, "").toLowerCase());
+        if (!drugName.includes("restrição hídrica") && !/^dieta (?:enteral|parenteral|zero)\b/.test(cleanHeader)) {
+          drugName = description.toLowerCase().replace(/^dieta/, "Dieta")
+            .replace(/hipossodica/g, "hipossódica").replace(/liquida/g, "líquida");
+        }
+        if (restrictions.length) drugName += ", " + restrictions.join(", ");
+        drugName = drugName.replace(/[<>]/g, "");
       }
 
       // Montar representação formatada concisa do item

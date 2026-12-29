@@ -354,6 +354,9 @@
     {
       system: "abd",
       patterns: [
+        { test: /\bsucralfato\b/i, name: "Sucralfato" },
+        { test: /\bcolestiramina\b/i, name: "Colestiramina" },
+        { test: /\bnutricao parenteral total\b|\bnpt\b/i, name: "NPT", isDiet: true },
         // Dietas
         { test: /dieta enteral/i, name: "Dieta enteral", isDiet: true },
         { test: /dieta parenteral|\bnpt\b/i, name: "Dieta parenteral", isDiet: true },
@@ -605,10 +608,10 @@
         continue;
       }
 
-      const isSubItemQuantity = /^(\d+(?:[.,]\d+)?)\s*(bolsa|mililitro|miligrama|micrograma?|unidade|ampola|gota|dose|bisnaga|frasco|comprimid[oa]?|envelope|gramas?|mg|ml|mcg|g|ui)?$/i.test(line);
+      const isSubItemQuantity = /^(\d+(?:[.,]\d+)?)\s*(bolsa|mllitro|flaconetes?|mililitro|miligrama|micrograma?|unidade|ampola|gota|dose|bisnaga|frasco|comprimid[oa]?|envelope|gramas?|mg|ml|mcg|g|ui)?$/i.test(line);
       const isLineSubItem = line.startsWith("|->");
       const numMatch = line.match(/^(\d+)\s+([A-Za-zÁ-ú\(\[\)\/].*)/);
-      const startsWithUnit = numMatch && /^(bolsa|mililitro|miligrama|micrograma?|unidade|ampola|gota|dose|bisnaga|frasco|comprimid[oa]?|capsula|envelope|seringa|gramas?|hora|horas|min|mg|ml|mcg|g|ui|meq|mmol|l|h|hr|dia|dias|a)\b/i.test(cleanText(numMatch[2]));
+      const startsWithUnit = numMatch && /^(bolsa|mllitro|flaconetes?|mililitro|miligrama|micrograma?|unidade|ampola|gota|dose|bisnaga|frasco|comprimid[oa]?|capsula|envelope|seringa|gramas?|hora|horas|min|mg|ml|mcg|g|ui|meq|mmol|l|h|hr|dia|dias|a)\b/i.test(cleanText(numMatch[2]));
 
       const isUnnumberedStart = !isLineSubItem && !isSubItemQuantity && isUnnumberedMedicationStart(line, currentBlock);
 
@@ -697,7 +700,9 @@
       const cleanHeader = cleanText(item.header);
 
       // Linhas de descrição da medicação (sem Justificativa e sem Obs.: para não contaminar o nome da droga)
-      const drugIdentityLines = item.lines
+      // As notas do MV podem continuar em várias linhas sem repetir o título.
+      const orderText = item.lines.join("\n").split(/\b(?:justificativa|obs(?:erva[cç][aã]o)?)\.?\s*:|\|->/i)[0].trim();
+      const drugIdentityLines = orderText.split("\n")
         .filter(l => !l.startsWith("|->") && !/^(justificativa:|obs\.:|reconstituir |cada ampola|concentracao|tempo minimo|no campo da|incluir o codigo|diluir a ampola|a solucao diluida|dissolver )/i.test(cleanText(l)))
         .join(" ");
       const cleanIdentity = cleanText(drugIdentityLines);
@@ -744,10 +749,10 @@
       const dayCount = dayMatch ? dayMatch[1].toUpperCase() : null;
 
       // Extrair via com hierarquia estrita (priorizando a linha principal da medicação)
-      const route = extractRoute(mainLines) || extractRoute(fullText);
+      const route = extractRoute(drugIdentityLines);
 
       // Extrair frequência da linha principal da medicação
-      let freq = extractFrequency(cleanMain, isSN, isACM);
+      let freq = extractFrequency(cleanIdentity, isSN, isACM);
       if (/\bplaquetas\b/.test(cleanHeader)) {
         // "1 VEZ*" no MV é uma administração, sem recorrência implícita.
         if (/\b1 vez\s*(?:ao dia|por dia|\/dia|diaria)\b/.test(cleanIdentity)) freq = "1x/dia";
@@ -765,7 +770,7 @@
 
       // Extrair dose e unidade da linha principal (focando na coluna de dose prescrita em MAIÚSCULAS do MV e ignorando taxas /Hr)
       let dose = "";
-      const doseMatch = mainLines.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(MILIGRAMA|MICROGRAM(?:\s*A)?|UNIDADE(?:\s+S)?(?:\s*INTERNACIO(?:\s*NAL)?)?|MILILITRO|GRAMAS?|GOTA|DOSE|FRASCO(?:\s*-?\s*AMPOLA)?|AMPOLA|BOLSA|COMPRIMID(?:\s*O)?|BISNAGA|ENVELOPE)\b(?!\s*\/\s*Hr)/);
+      const doseMatch = drugIdentityLines.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(MILIGRAMA|MICROGRAM(?:\s*A)?|UNIDADE(?:\s+S)?(?:\s*INTERNACIO(?:\s*NAL)?)?|MILILITRO|GRAMAS?|GOTA|DOSE|FRASCO(?:\s*-?\s*AMPOLA)?|AMPOLA|BOLSA|COMPRIMID(?:\s*O)?|BISNAGA|ENVELOPE)\b(?!\s*\/\s*Hr)/);
       if (doseMatch) {
         const rawVal = doseMatch[1];
         const rawUnit = doseMatch[2];
@@ -884,6 +889,30 @@
         drugName = "Dieta";
       }
 
+      if (drugName === "NPT") {
+        const ratio = cleanIdentity.match(/\b(\d+\s*:\s*1)\b/);
+        const rate = cleanIdentity.match(/(\d+(?:[.,]\d+)?)\s*(?:mllitro|mililitros?|ml)\s*\/\s*(?:hr|hora|h)\b/);
+        if (ratio) drugName += " " + ratio[1];
+        if (rate) drugName += " " + rate[1].replace(/[.,]0+$/, "").replace(".", ",") + "ml/h";
+        if (route) drugName += " " + route;
+        if (/\bcentral\b/.test(cleanIdentity)) drugName += " central";
+      }
+      if (drugName === "Sucralfato") {
+        const units = cleanIdentity.match(/\b(\d+)\s+flaconetes?\b/);
+        const presentation = cleanIdentity.match(/(\d+(?:[.,]\d+)?)\s*mg\s*\/\s*ml\b.*?\bflaconete\s+(\d+(?:[.,]\d+)?)\s*ml\b/);
+        if (units) {
+          dose = units[1] + (units[1] === "1" ? " flaconete" : " flaconetes");
+          if (presentation) {
+            const mg = Number(presentation[1].replace(",", ".")) * Number(presentation[2].replace(",", ".")) * Number(units[1]);
+            dose = formatDose(String(mg), "MILIGRAMA");
+          }
+        }
+        if (/\b2x\s*dia\b/.test(cleanIdentity)) freq = "2x/dia";
+      }
+      if (drugName === "Colestiramina") {
+        const pack = cleanIdentity.match(/\benvelope\s+(\d+(?:[.,]\d+)?)\s*g\b\s+(\d+)\s+envelopes?\b/);
+        if (pack) dose = formatNumberBR(Number(pack[1].replace(",", ".")) * Number(pack[2])) + "g";
+      }
       if (vitaminD) {
         const drops = drugIdentityLines.match(/\b(\d+(?:[,.]\d+)?)\s+gotas?\b/i);
         if (drops) dose = drops[1] + (drops[1] === "1" ? " gota" : " gotas");
@@ -983,6 +1012,14 @@
             .replace(/\s+/g, " ")
             .trim();
         }
+      }
+
+      if (isACM && /^Amicacina$/i.test(drugName) && /justificativa:\s*(?:\d+\s*mg\s*)?(?:ev|iv)?\s*pos[- ](?:hemodialise|hd)\b/.test(cleanMain)) {
+        formattedText += " pós-HD";
+      }
+      if (/^Levofloxacino$/i.test(drugName) && /48\s*(?:horas|h\b)/.test(cleanMain) &&
+          /segunda.*quarta.*sexta/.test(cleanMain)) {
+        formattedText += " (conferir frequência: 48/48h e seg/qua/sex)";
       }
 
       if (matchedSystem && formattedText) {

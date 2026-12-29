@@ -25,7 +25,8 @@
 
   let vitalsChartInstance = null;
   let vitalsChartVisible = true;
-  let bhSavedDays = []; // [{ dateStr, bhValue }]
+  let bhSavedDays = [];
+  const accumulatedNote = () => bhSavedDays.some(day => day.partial) ? " (parcial)" : "";
 
   const keywordMap = {
     T: [/temperatura corporea/i, /temp\.\s*corp/i],
@@ -38,26 +39,89 @@
     PAM: [/pressao arterial media/i, /pressão arterial média/i]
   };
 
-  function parseFluidValue(valStr) {
-    if (!valStr) return 0;
-    let clean = valStr.trim();
-    if (clean === "" || clean === "-") return 0;
-    const parts = clean.split(",");
-    if (parts.length > 2) {
-      const decimal = parts.pop();
-      const integer = parts.join("");
-      return parseFloat(`${integer}.${decimal}`) || 0;
-    } else if (parts.length === 2) {
-      const integer = parts[0];
-      const fraction = parts[1];
-      if (fraction.length === 3) {
-        return parseFloat(`${integer}${fraction}`) || 0;
-      } else {
-        return parseFloat(`${integer}.${fraction}`) || 0;
-      }
+  // O MV pode usar vírgula tanto nos milhares quanto nos décimos.
+  function lastVolume(row) {
+    const token = row.replace(/\s*ml$/i, "").trim().split(/\s+/).pop();
+    if (!/^[+-]?\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?$/.test(token)) return null;
+    const parts = token.split(/[.,]/);
+    const decimal = parts.length > 1 && parts.at(-1).length < 3 ? parts.pop() : "0";
+    const value = Number(parts.join("") + "." + decimal);
+    return Number.isFinite(value) ? value : null;
+  }
+
+  const lossKinds = [
+    ["DU", /\b(diurese|urina|svd|sonda(?:gem)? vesical)\b/],
+    ["UF", /\b(uf|ultrafiltrado|ultrafiltracao)\b/],
+    ["SNG", /\b(sng|sonda gastrica|nasogastrica)\b/],
+    ["Dreno Tx", /\bdreno (?:de )?(?:torax|toracico)\b/],
+    ["Dreno biliar", /\b(dreno biliar|kehr)\b/],
+    ["Dreno", /\b(drenos?|blake|portovac)\b/],
+    ["Evac líquida", /\bevacuacao liquida\b|\bdiarreia\b/],
+    ["Evac", /\b(evacuacao|fezes)\b/],
+    ["Vômitos", /\b(vomitos?|emese)\b/],
+    ["Ostomia", /\b(ileostomia|colostomia|ostomia)\b/],
+    ["Fístula", /\b(fistula|debito fistuloso)\b/]
+  ];
+
+  function readBalance(lines) {
+    // Evita misturar volumes de balanços diferentes em uma única leitura.
+    if (lines.filter(line => /^total de ganhos\b/i.test(line)).length > 1 ||
+        lines.filter(line => /^evolu.*ganhos.*perdas/i.test(line)).length > 1) {
+      return { ...readBalance([]), multiple: true };
     }
-    clean = clean.replace(/\./g, "");
-    return parseFloat(clean) || 0;
+    const amounts = new Map(), marks = new Map();
+    let section = "", pending = "", gains = null, losses = null;
+    let itemGains = null, evolution = null, hourly = null;
+    for (const line of lines) {
+      const row = line.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/−/g, "-").replace(/\s+/g, " ").trim();
+      const value = lastVolume(row);
+      if (/^ganhos\b/.test(row)) section = "in";
+      else if (/^perdas\b/.test(row)) section = "out";
+      else if (/^total de ganhos\b/.test(row)) {
+        gains = value;
+        section = "out";
+      } else if (/^total de perdas\b/.test(row)) {
+        losses = value == null ? null : Math.abs(value);
+        section = "marks";
+      } else if (/^total por hora\b/.test(row)) {
+        hourly = value;
+        section = "";
+      } else if (/^evolucao.*ganhos.*perdas/.test(row)) {
+        evolution = value;
+        section = "";
+      } else if (/^(itens |sinais vitais|sistema de gerenciamento|pagina |mv \||data de |prestador |conselho |identidade |paciente:)/.test(row)) {
+        section = "";
+      } else if (section) {
+        const crosses = row.match(/(?:^|\s)\++(?=\s|$)/g)?.map(s => s.trim()) || [];
+        if (value == null && !crosses.length) {
+          pending = (pending + " " + row).trim();
+          continue;
+        }
+        // Somente a coluna final de cada linha entra na soma.
+        if (section === "in") {
+          if (value != null) itemGains = (itemGains ?? 0) + value;
+        } else {
+          const label = (pending + " " + row).trim();
+          const kind = lossKinds.find(([, pattern]) => pattern.test(label))?.[0] ?? "Outras perdas";
+          if (crosses.length) marks.set(kind, [...(marks.get(kind) || []), ...crosses]);
+          if (section === "out" && value != null)
+            amounts.set(kind, (amounts.get(kind) || 0) + Math.abs(value));
+        }
+      }
+      pending = "";
+    }
+    gains ??= itemGains;
+    const known = [...amounts.values()].reduce((sum, v) => sum + v, 0);
+    losses ??= amounts.size ? known : null;
+    const remainder = losses == null ? 0 : Math.round((losses - known) * 100) / 100;
+    const calculated = gains != null && losses != null ? Math.round((gains - losses) * 100) / 100 : null;
+    const bhDay = evolution ?? hourly ?? calculated;
+    const duTotal = amounts.get("DU") ?? null;
+    const ufTotal = amounts.get("UF") ?? 0;
+    return { gainsTotal: gains, totalLosses: losses, duTotal, ufTotal, amounts, marks,
+      otherPerdasTotal: losses == null ? null : losses - (duTotal ?? 0) - ufTotal,
+      remainder, bhDay, calculated, evolution, hourly };
   }
 
   function getMinMax(valuesArray) {
@@ -150,10 +214,7 @@
       PAM: []
     };
 
-    let gainsTotal = 0;
-    let duTotal = 0;
-    let ufTotal = 0;
-    let otherPerdasTotal = 0;
+
 
     for (const line of lines) {
       const cleanL = line.trim();
@@ -209,37 +270,6 @@
         });
       }
 
-      const lowerL = cleanL.toLowerCase();
-      
-      if (lowerL.includes("total de ganhos")) {
-        const tokens = cleanL.split(/\s+/);
-        const totalToken = tokens[tokens.length - 1];
-        gainsTotal = parseFluidValue(totalToken);
-      }
-
-      const isDiureseRow = (lowerL.includes("diurese") || lowerL.includes("sonda vesical") || lowerL.includes("svd")) && 
-                            !lowerL.includes("total") && !lowerL.includes("evolucao") && !lowerL.includes("evolução");
-      if (isDiureseRow) {
-        const tokens = cleanL.split(/\s+/);
-        const totalToken = tokens[tokens.length - 1];
-        duTotal += parseFluidValue(totalToken);
-      }
-
-      const isUFRow = (lowerL.includes("uf") || lowerL.includes("ultrafiltrado") || lowerL.includes("ultrafiltracao")) &&
-                       !lowerL.includes("total") && !lowerL.includes("evolucao") && !lowerL.includes("evolução");
-      if (isUFRow) {
-        const tokens = cleanL.split(/\s+/);
-        const totalToken = tokens[tokens.length - 1];
-        ufTotal += parseFluidValue(totalToken);
-      }
-
-      const isPerdaRow = (lowerL.includes("evacuacao") || lowerL.includes("evacuação") || lowerL.includes("dreno") || lowerL.includes("vomito") || lowerL.includes("vômito") || lowerL.includes("perdas")) &&
-                         !lowerL.includes("total") && !lowerL.includes("evolucao") && !lowerL.includes("evolução") && !isDiureseRow && !isUFRow;
-      if (isPerdaRow) {
-        const tokens = cleanL.split(/\s+/);
-        const totalToken = tokens[tokens.length - 1];
-        otherPerdasTotal += parseFluidValue(totalToken);
-      }
     }
 
     // Distribute parsed raw values evenly across 24 fixed hours
@@ -248,7 +278,7 @@
       vitalsData[key] = distributeValues(list, hours.length);
     }
 
-    return { dateStr, hours, rawVitals, vitalsData, gainsTotal, duTotal, ufTotal, otherPerdasTotal };
+    return { dateStr, hours, rawVitals, vitalsData, ...readBalance(lines) };
   }
 
   function formatSignedFluid(v) {
@@ -263,7 +293,7 @@
     if (!vitalsDiuresisBadge) return null;
     const w = parseFloat(String(vitalsWeightInput?.value || "").replace(",", "."));
     const h = parseFloat(String(vitalsHoursInput?.value || "24").replace(",", ".")) || 24;
-    if (!Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0) {
+    if (!Number.isFinite(duTotal) || !Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0) {
       vitalsDiuresisBadge.style.display = "none";
       vitalsDiuresisBadge.textContent = "";
       vitalsDiuresisBadge.classList.remove("oliguria");
@@ -292,11 +322,11 @@
 
     vitalsBhAccumulatorCard.style.display = "block";
     const totalBh = bhSavedDays.reduce((acc, item) => acc + item.bhValue, 0);
-    vitalsBhTotalBadge.textContent = `${formatSignedFluid(totalBh)}ml (${bhSavedDays.length}d)`;
+    vitalsBhTotalBadge.textContent = `${formatSignedFluid(totalBh)}ml (${bhSavedDays.length}d)${accumulatedNote()}`;
 
     vitalsBhHistoryList.innerHTML = bhSavedDays.map((item, idx) => `
       <span class="bh-day-chip">
-        <span>${item.dateStr}: <strong>${formatSignedFluid(item.bhValue)}ml</strong></span>
+        <span>${item.dateStr}: <strong>${formatSignedFluid(item.bhValue)}ml${item.partial ? " (parcial)" : ""}</strong></span>
         <button type="button" class="bh-remove-btn" data-bh-idx="${idx}" title="Remover este dia">&times;</button>
       </span>
     `).join("");
@@ -317,14 +347,19 @@
   }
 
   function formatOutput(parsed) {
-    const { dateStr, rawVitals, duTotal, ufTotal, otherPerdasTotal, gainsTotal } = parsed;
-    const formatFluid = (v) => String(v.toFixed(1)).replace(".0", "").replace(".", ",");
-
-    const mlKgHFormatted = updateDiuresisBadge(duTotal);
-    const includeMlKgH = vitalsIncludeMlKgH ? vitalsIncludeMlKgH.checked : false;
-    const duLabel = (mlKgHFormatted && includeMlKgH)
-      ? `DU ${formatFluid(duTotal)}ml (${mlKgHFormatted} ml/kg/h)`
-      : `DU ${formatFluid(duTotal)}ml`;
+    const { dateStr, rawVitals, duTotal, amounts, marks, totalLosses, bhDay, remainder } = parsed;
+    const formatFluid = v => String(Number(v.toFixed(2))).replace(".", ",");
+    if (parsed.multiple) {
+      updateDiuresisBadge(null);
+      return "Foram encontrados vários balanços. Cole um relatório por vez.";
+    }
+    const rate = updateDiuresisBadge(marks.has("DU") ? null : duTotal);
+    let duLabel = duTotal == null ? "DU não registrada" : "DU " + formatFluid(duTotal) + "ml";
+    if (marks.has("DU")) {
+      duLabel = (duTotal == null ? "DU " : duLabel + " e ") + marks.get("DU").join(" / ") + " (não quantificada)";
+    } else if (rate && vitalsIncludeMlKgH?.checked) {
+      duLabel += " (" + rate + " ml/kg/h)";
+    }
 
     const params = [
       `FC ${getMinMax(rawVitals.FC)}`,
@@ -338,20 +373,19 @@
       duLabel
     ];
 
-    if (ufTotal > 0) {
-      params.push(`UF ${formatFluid(ufTotal)}ml`);
+    for (const kind of new Set([...amounts.keys(), ...marks.keys()])) {
+      if (kind === "DU") continue;
+      if (amounts.has(kind)) params.push(kind + " " + formatFluid(amounts.get(kind)) + "ml");
+      if (marks.has(kind)) params.push(kind + " " + marks.get(kind).join(" / "));
     }
-
-    const totalLosses = duTotal + ufTotal + otherPerdasTotal;
-    const bhDay = gainsTotal - totalLosses;
-
-    params.push(`Outras perdas ${formatFluid(otherPerdasTotal)}ml`);
-    params.push(`Perdas ${formatFluid(totalLosses)}ml`);
-
-    let bhSegment = `BH ${formatFluid(bhDay)}ml`;
+    if (remainder > 0) params.push("Outras perdas " + formatFluid(remainder) + "ml (não discriminadas)");
+    if (totalLosses != null) params.push("Perdas " + formatFluid(totalLosses) + "ml");
+    let bhSegment = bhDay == null ? "BH indeterminado" : "BH " + formatFluid(bhDay) + "ml";
+    if (bhDay != null && marks.size) bhSegment += " (parcial, perdas não quantificadas)";
+    else if (bhDay != null && duTotal == null) bhSegment += " (sem registro de DU)";
     if (bhSavedDays.length > 0 && (!vitalsIncludeAccumBH || vitalsIncludeAccumBH.checked)) {
       const totalAccum = bhSavedDays.reduce((acc, d) => acc + d.bhValue, 0);
-      bhSegment += ` (BH acum ${bhSavedDays.length}d: ${formatSignedFluid(totalAccum)}ml)`;
+      bhSegment += ` (BH acum ${bhSavedDays.length}d: ${formatSignedFluid(totalAccum)}ml${accumulatedNote()})`;
     }
     params.push(bhSegment);
 
@@ -613,12 +647,17 @@
       return;
     }
     const p = app.lastVitals;
-    const bhValue = p.gainsTotal - (p.duTotal + p.ufTotal + p.otherPerdasTotal);
+    const bhValue = p.bhDay;
+    if (!Number.isFinite(bhValue)) {
+      app.showToast?.("BH indeterminado. Confira o relatório antes de acumular.");
+      return;
+    }
+    const day = { dateStr: p.dateStr, bhValue, partial: p.marks.size > 0 || p.duTotal == null };
     const existingIdx = bhSavedDays.findIndex((d) => d.dateStr === p.dateStr);
     if (existingIdx !== -1) {
-      bhSavedDays[existingIdx].bhValue = bhValue;
+      bhSavedDays[existingIdx] = day;
     } else {
-      bhSavedDays.push({ dateStr: p.dateStr, bhValue });
+      bhSavedDays.push(day);
     }
     renderBhAccumulator();
     vitalsOutput.value = formatOutput(app.lastVitals);
